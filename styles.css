@@ -2051,3 +2051,37 @@ body,
   color: var(--ink-muted);
   line-height: 1.4;
 }
+
+.profile-logout-wrap {
+  display: flex;
+  justify-content: center;
+  padding: 14px 0 8px;
+}
+
+.profile-logout-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 24px;
+  border-radius: 999px;
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #dc2626;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.14s ease, background-color 0.15s ease;
+}
+
+.profile-logout-btn:active {
+  transform: scale(0.95);
+}
+
+[data-theme="dark"] .profile-logout-btn {
+  background: rgba(220, 38, 38, 0.14);
+  border-color: rgba(248, 113, 113, 0.35);
+  color: #f87171;
+}

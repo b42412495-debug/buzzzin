@@ -728,6 +728,54 @@ appearanceToggleBtn.addEventListener("click", () => {
 
 applyTheme(currentTheme);
 
+// Phone Login Flow
+const loginPageOverlay = document.getElementById("loginPageOverlay");
+const loginForm = document.getElementById("loginForm");
+const loginPhoneInput = document.getElementById("loginPhoneInput");
+const loginError = document.getElementById("loginError");
+const logoutBtn = document.getElementById("logoutBtn");
+
+function checkAuth() {
+  const phone = localStorage.getItem("buzzzin_auth_v1");
+  if (!phone) {
+    loginPageOverlay.hidden = false;
+  } else {
+    loginPageOverlay.hidden = true;
+    if (!userProfile.phone) {
+      userProfile.phone = phone;
+      localStorage.setItem("buzzzin_profile_v1", JSON.stringify(userProfile));
+    }
+  }
+}
+
+loginPhoneInput.addEventListener("input", () => {
+  loginPhoneInput.value = loginPhoneInput.value.replace(/\D/g, "").slice(0, 10);
+  loginError.hidden = true;
+});
+
+loginForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const digits = loginPhoneInput.value.replace(/\D/g, "");
+  if (digits.length !== 10) {
+    loginError.hidden = false;
+    return;
+  }
+  localStorage.setItem("buzzzin_auth_v1", digits);
+  userProfile.phone = digits;
+  localStorage.setItem("buzzzin_profile_v1", JSON.stringify(userProfile));
+  loginPageOverlay.hidden = true;
+  renderProfile();
+});
+
+logoutBtn.addEventListener("click", () => {
+  localStorage.removeItem("buzzzin_auth_v1");
+  profileModal.hidden = true;
+  loginPhoneInput.value = "";
+  loginPageOverlay.hidden = false;
+});
+
+checkAuth();
+
 // Dismiss writing-animation splash loader
 const splashLoader = document.getElementById("splashLoader");
 if (splashLoader) {

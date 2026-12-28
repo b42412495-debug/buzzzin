@@ -55,32 +55,30 @@
       <form id="loginForm" class="login-form">
         <h2>Log in or Sign up</h2>
         <div class="phone-input-group">
-          <span class="phone-prefix">+91</span>
           <input
-            type="tel"
-            id="loginPhoneInput"
+            type="email"
+            id="loginEmailInput"
             class="phone-input"
-            placeholder="Enter mobile number"
-            inputmode="numeric"
-            maxlength="10"
+            placeholder="Enter your email (e.g. name@gmail.com)"
+            autocomplete="email"
             required
           />
         </div>
-        <p class="login-error" id="loginError" hidden>Please enter a valid 10-digit mobile number.</p>
-        <button type="submit" class="login-submit-btn">Send OTP</button>
+        <p class="login-error" id="loginError" hidden>Please enter a valid email address.</p>
+        <button type="submit" class="login-submit-btn">Send Email OTP</button>
       </form>
 
       <form id="otpForm" class="login-form" hidden>
         <div class="pw-step-head">
-          <button type="button" id="otpBackBtn" class="pw-back-btn" aria-label="Change number">&larr;</button>
+          <button type="button" id="otpBackBtn" class="pw-back-btn" aria-label="Change email">&larr;</button>
           <div>
-            <h2>Verify OTP</h2>
-            <span class="pw-phone-badge" id="otpPhoneDisplay">+91</span>
+            <h2>Verify Email OTP</h2>
+            <span class="pw-phone-badge" id="otpEmailDisplay">you@gmail.com</span>
           </div>
         </div>
 
         <div class="demo-otp-banner" id="demoOtpBanner">
-          <span>Demo WhatsApp OTP:</span>
+          <span>Demo Email OTP:</span>
           <strong id="demoOtpCode">123456</strong>
         </div>
 

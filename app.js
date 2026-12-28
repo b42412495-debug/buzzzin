@@ -733,9 +733,9 @@ const loginPageOverlay = document.getElementById("loginPageOverlay");
 const loginForm = document.getElementById("loginForm");
 const otpForm = document.getElementById("otpForm");
 const passwordForm = document.getElementById("passwordForm");
-const loginPhoneInput = document.getElementById("loginPhoneInput");
+const loginEmailInput = document.getElementById("loginEmailInput");
 const loginError = document.getElementById("loginError");
-const otpPhoneDisplay = document.getElementById("otpPhoneDisplay");
+const otpEmailDisplay = document.getElementById("otpEmailDisplay");
 const demoOtpCode = document.getElementById("demoOtpCode");
 const loginOtpInput = document.getElementById("loginOtpInput");
 const otpError = document.getElementById("otpError");
@@ -748,7 +748,7 @@ const pwError = document.getElementById("pwError");
 const pwBackBtn = document.getElementById("pwBackBtn");
 const togglePwBtn = document.getElementById("togglePwBtn");
 const logoutBtn = document.getElementById("logoutBtn");
-let pendingPhone = "";
+let pendingEmail = "";
 let generatedOtp = "";
 let otpCountdown = null;
 
@@ -777,36 +777,35 @@ function startOtpTimer() {
 }
 
 function checkAuth() {
-  const phone = localStorage.getItem("buzzzin_auth_v1");
-  if (!phone) {
+  const email = localStorage.getItem("buzzzin_auth_email_v1");
+  if (!email) {
     loginForm.hidden = false;
     otpForm.hidden = true;
     passwordForm.hidden = true;
     loginPageOverlay.hidden = false;
   } else {
     loginPageOverlay.hidden = true;
-    if (!userProfile.phone) {
-      userProfile.phone = phone;
+    if (!userProfile.email) {
+      userProfile.email = email;
       localStorage.setItem("buzzzin_profile_v1", JSON.stringify(userProfile));
     }
   }
 }
 
-loginPhoneInput.addEventListener("input", () => {
-  loginPhoneInput.value = loginPhoneInput.value.replace(/\D/g, "").slice(0, 10);
+loginEmailInput.addEventListener("input", () => {
   loginError.hidden = true;
 });
 
 loginForm.addEventListener("submit", (e) => {
   e.preventDefault();
-  const digits = loginPhoneInput.value.replace(/\D/g, "");
-  if (digits.length !== 10) {
+  const email = loginEmailInput.value.trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     loginError.hidden = false;
     return;
   }
-  pendingPhone = digits;
-  otpPhoneDisplay.textContent = `+91 ${digits}`;
-  pwPhoneDisplay.textContent = `+91 ${digits}`;
+  pendingEmail = email;
+  otpEmailDisplay.textContent = email;
+  pwPhoneDisplay.textContent = email;
   generateDemoOtp();
   loginOtpInput.value = "";
   otpError.hidden = true;
@@ -867,8 +866,8 @@ passwordForm.addEventListener("submit", (e) => {
     pwError.hidden = false;
     return;
   }
-  localStorage.setItem("buzzzin_auth_v1", pendingPhone);
-  userProfile.phone = pendingPhone;
+  localStorage.setItem("buzzzin_auth_email_v1", pendingEmail);
+  userProfile.email = pendingEmail;
   localStorage.setItem("buzzzin_profile_v1", JSON.stringify(userProfile));
   loginPasswordInput.value = "";
   passwordForm.hidden = true;
@@ -880,9 +879,9 @@ passwordForm.addEventListener("submit", (e) => {
 const logoutBreakOverlay = document.getElementById("logoutBreakOverlay");
 
 logoutBtn.addEventListener("click", () => {
-  localStorage.removeItem("buzzzin_auth_v1");
+  localStorage.removeItem("buzzzin_auth_email_v1");
   profileModal.hidden = true;
-  loginPhoneInput.value = "";
+  loginEmailInput.value = "";
 
   // Trigger screen-break & "Bye!" animation
   logoutBreakOverlay.classList.remove("fade-out");

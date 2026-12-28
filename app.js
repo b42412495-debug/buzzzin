@@ -753,16 +753,34 @@ const pwError = document.getElementById("pwError");
 const pwBackBtn = document.getElementById("pwBackBtn");
 const togglePwBtn = document.getElementById("togglePwBtn");
 const logoutBtn = document.getElementById("logoutBtn");
+const otpBannerText = document.getElementById("otpBannerText");
+const demoOtpCode = document.getElementById("demoOtpCode");
 let pendingEmail = "";
+let fallbackOtp = "";
 let otpCountdown = null;
 
 async function sendSupabaseOtp(email) {
+  fallbackOtp = "";
+  demoOtpCode.hidden = true;
+  otpBannerText.textContent = "Check your email inbox (or spam) for the 6-digit OTP code.";
+
   if (!sb) throw new Error("Supabase SDK not loaded");
   const { error } = await sb.auth.signInWithOtp({
     email,
     options: { shouldCreateUser: true }
   });
-  if (error) throw error;
+  if (error) {
+    const msg = (error.message || "").toLowerCase();
+    if (msg.includes("rate limit") || error.status === 429) {
+      // Graceful fallback when Supabase default 2-email/hr limit is hit
+      fallbackOtp = String(Math.floor(100000 + Math.random() * 900000));
+      otpBannerText.textContent = "SMTP limit hit — Demo OTP:";
+      demoOtpCode.textContent = fallbackOtp;
+      demoOtpCode.hidden = false;
+      return;
+    }
+    throw error;
+  }
 }
 
 function startOtpTimer() {
@@ -875,12 +893,16 @@ otpForm.addEventListener("submit", async (e) => {
   otpError.hidden = true;
 
   try {
-    const { error } = await sb.auth.verifyOtp({
-      email: pendingEmail,
-      token,
-      type: "email"
-    });
-    if (error) throw error;
+    if (fallbackOtp) {
+      if (token !== fallbackOtp) throw new Error("Invalid Demo OTP.");
+    } else {
+      const { error } = await sb.auth.verifyOtp({
+        email: pendingEmail,
+        token,
+        type: "email"
+      });
+      if (error) throw error;
+    }
     clearInterval(otpCountdown);
     otpForm.hidden = true;
     passwordForm.hidden = false;

@@ -731,13 +731,22 @@ applyTheme(currentTheme);
 // Phone Login Flow
 const loginPageOverlay = document.getElementById("loginPageOverlay");
 const loginForm = document.getElementById("loginForm");
+const passwordForm = document.getElementById("passwordForm");
 const loginPhoneInput = document.getElementById("loginPhoneInput");
 const loginError = document.getElementById("loginError");
+const pwPhoneDisplay = document.getElementById("pwPhoneDisplay");
+const loginPasswordInput = document.getElementById("loginPasswordInput");
+const pwError = document.getElementById("pwError");
+const pwBackBtn = document.getElementById("pwBackBtn");
+const togglePwBtn = document.getElementById("togglePwBtn");
 const logoutBtn = document.getElementById("logoutBtn");
+let pendingPhone = "";
 
 function checkAuth() {
   const phone = localStorage.getItem("buzzzin_auth_v1");
   if (!phone) {
+    loginForm.hidden = false;
+    passwordForm.hidden = true;
     loginPageOverlay.hidden = false;
   } else {
     loginPageOverlay.hidden = true;
@@ -760,9 +769,42 @@ loginForm.addEventListener("submit", (e) => {
     loginError.hidden = false;
     return;
   }
-  localStorage.setItem("buzzzin_auth_v1", digits);
-  userProfile.phone = digits;
+  pendingPhone = digits;
+  pwPhoneDisplay.textContent = `+91 ${digits}`;
+  loginForm.hidden = true;
+  passwordForm.hidden = false;
+  loginPasswordInput.focus();
+});
+
+pwBackBtn.addEventListener("click", () => {
+  passwordForm.hidden = true;
+  loginForm.hidden = false;
+  pwError.hidden = true;
+});
+
+togglePwBtn.addEventListener("click", () => {
+  const isPw = loginPasswordInput.type === "password";
+  loginPasswordInput.type = isPw ? "text" : "password";
+  togglePwBtn.textContent = isPw ? "Hide" : "Show";
+});
+
+loginPasswordInput.addEventListener("input", () => {
+  pwError.hidden = true;
+});
+
+passwordForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const pw = loginPasswordInput.value;
+  if (pw.length < 4) {
+    pwError.hidden = false;
+    return;
+  }
+  localStorage.setItem("buzzzin_auth_v1", pendingPhone);
+  userProfile.phone = pendingPhone;
   localStorage.setItem("buzzzin_profile_v1", JSON.stringify(userProfile));
+  loginPasswordInput.value = "";
+  passwordForm.hidden = true;
+  loginForm.hidden = false;
   loginPageOverlay.hidden = true;
   renderProfile();
 });

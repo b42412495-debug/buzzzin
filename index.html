@@ -70,6 +70,32 @@
         <button type="submit" class="login-submit-btn">Continue</button>
       </form>
 
+      <form id="passwordForm" class="login-form" hidden>
+        <div class="pw-step-head">
+          <button type="button" id="pwBackBtn" class="pw-back-btn" aria-label="Change number">&larr;</button>
+          <div>
+            <h2>Keep your password</h2>
+            <span class="pw-phone-badge" id="pwPhoneDisplay">+91</span>
+          </div>
+        </div>
+
+        <div class="phone-input-group">
+          <input
+            type="password"
+            id="loginPasswordInput"
+            class="phone-input"
+            placeholder="Enter password (min 4 chars)"
+            minlength="4"
+            required
+          />
+          <button type="button" id="togglePwBtn" class="pw-eye-btn">Show</button>
+        </div>
+
+        <p class="login-joke">Pro tip: Don't keep your GF's DOB as your password — it's an old trend 😉</p>
+        <p class="login-error" id="pwError" hidden>Password must be at least 4 characters.</p>
+        <button type="submit" class="login-submit-btn">Log in to BuzzzIn</button>
+      </form>
+
       <p class="login-terms">By continuing, you agree to BuzzzIn's Terms &amp; Privacy Policy.</p>
     </div>
   </div>

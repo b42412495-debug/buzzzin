@@ -2052,6 +2052,65 @@ body,
   line-height: 1.4;
 }
 
+.pw-step-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 2px;
+}
+
+.pw-step-head h2 {
+  text-align: left;
+  margin: 0;
+}
+
+.pw-back-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 16px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.pw-phone-badge {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--green);
+}
+
+.pw-eye-btn {
+  background: transparent;
+  border: none;
+  padding: 0 12px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--green);
+  cursor: pointer;
+}
+
+.login-joke {
+  margin: 0;
+  padding: 9px 11px;
+  border-radius: 9px;
+  background: #fef9c3;
+  border: 1px solid #fde68a;
+  color: #854d0e;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+[data-theme="dark"] .login-joke {
+  background: #422006;
+  border-color: #713f12;
+  color: #fde68a;
+}
+
 .profile-logout-wrap {
   display: flex;
   justify-content: center;

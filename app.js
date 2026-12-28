@@ -1,0 +1,753 @@
+let CATEGORIES = getCategories();
+let PRODUCTS = getProducts();
+
+const state = {
+  category: "all",
+  search: "",
+  location: "Live Location",
+  selectedVariant: {},
+  cart: {}
+};
+
+const categoryGrid = document.getElementById("categoryGrid");
+const trendingRail = document.getElementById("trendingRail");
+const productsGrid = document.getElementById("productsGrid");
+const productCount = document.getElementById("productCount");
+const productsHeading = document.getElementById("productsHeading");
+const emptyState = document.getElementById("emptyState");
+const searchInput = document.getElementById("searchInput");
+const clearSearchBtn = document.getElementById("clearSearchBtn");
+const resetFilterBtn = document.getElementById("resetFilterBtn");
+
+const floatingCartWrap = document.getElementById("floatingCartWrap");
+const cartQtyBadge = document.getElementById("cartQtyBadge");
+const cartTotalText = document.getElementById("cartTotalText");
+const openCartBtn = document.getElementById("openCartBtn");
+
+const locationBtn = document.getElementById("locationBtn");
+const selectedLocation = document.getElementById("selectedLocation");
+const locationModal = document.getElementById("locationModal");
+const closeLocationModal = document.getElementById("closeLocationModal");
+const detectLiveLocBtn = document.getElementById("detectLiveLocBtn");
+const locStatus = document.getElementById("locStatus");
+const savedAddressesWrap = document.getElementById("savedAddressesWrap");
+const savedAddressesList = document.getElementById("savedAddressesList");
+const toggleAddAddressBtn = document.getElementById("toggleAddAddressBtn");
+const addAddressForm = document.getElementById("addAddressForm");
+const cancelAddressBtn = document.getElementById("cancelAddressBtn");
+const addrLabelPills = document.getElementById("addrLabelPills");
+
+let activeAddressLabel = "Hostel";
+let savedAddresses = [];
+try {
+  savedAddresses = JSON.parse(localStorage.getItem("buzzzin_addresses_v1") || "[]");
+} catch (_) {
+  savedAddresses = [];
+}
+
+function renderSavedAddresses() {
+  if (!savedAddresses.length) {
+    savedAddressesWrap.hidden = true;
+    return;
+  }
+  savedAddressesWrap.hidden = false;
+  savedAddressesList.innerHTML = savedAddresses
+    .map((a, idx) => {
+      const display = [a.building, a.room].filter(Boolean).join(", ");
+      const isActive = state.location === display;
+      return `
+        <button type="button" class="saved-addr-card ${isActive ? "active" : ""}" data-addr-idx="${idx}">
+          <div>
+            <span class="saved-addr-tag">${a.label}</span>
+            <span class="saved-addr-text">${display}</span>
+            ${a.landmark || a.phone ? `<span class="saved-addr-sub">${[a.landmark, a.phone].filter(Boolean).join(" · ")}</span>` : ""}
+          </div>
+        </button>
+      `;
+    })
+    .join("");
+}
+
+const cartModal = document.getElementById("cartModal");
+const closeCartModal = document.getElementById("closeCartModal");
+const cartDropPoint = document.getElementById("cartDropPoint");
+const cartItemsList = document.getElementById("cartItemsList");
+const DELIVERY_FEE = 30;
+const PLATFORM_FEE = 10;
+
+const billSubtotal = document.getElementById("billSubtotal");
+const billDeliveryFee = document.getElementById("billDeliveryFee");
+const billPlatformFee = document.getElementById("billPlatformFee");
+const billGrandTotal = document.getElementById("billGrandTotal");
+const placeOrderBtn = document.getElementById("placeOrderBtn");
+
+const passBtn = document.getElementById("passBtn");
+const profileModal = document.getElementById("profileModal");
+const closeProfileModal = document.getElementById("closeProfileModal");
+const profileAvatar = document.getElementById("profileAvatar");
+const profileDisplayName = document.getElementById("profileDisplayName");
+const profileDisplaySub = document.getElementById("profileDisplaySub");
+const editProfileToggleBtn = document.getElementById("editProfileToggleBtn");
+const profileForm = document.getElementById("profileForm");
+const cancelProfileBtn = document.getElementById("cancelProfileBtn");
+const profileLocText = document.getElementById("profileLocText");
+const profileChangeLocBtn = document.getElementById("profileChangeLocBtn");
+const profileOrdersList = document.getElementById("profileOrdersList");
+
+const orderToast = document.getElementById("orderToast");
+const toastMessage = document.getElementById("toastMessage");
+
+const categoryPageOverlay = document.getElementById("categoryPageOverlay");
+const closeCategoryPage = document.getElementById("closeCategoryPage");
+const catPageTitle = document.getElementById("catPageTitle");
+const catPageCount = document.getElementById("catPageCount");
+const catPageSearchInput = document.getElementById("catPageSearchInput");
+const catPageGrid = document.getElementById("catPageGrid");
+let activePageCat = null;
+
+function getCategoryImages(catId) {
+  const imgs = [];
+  for (const p of PRODUCTS) {
+    if (p.category !== catId) continue;
+    const src = p.image || (p.variants && p.variants[0] && p.variants[0].image);
+    if (src && !imgs.includes(src)) imgs.push(src);
+    if (imgs.length === 4) break;
+  }
+  return imgs;
+}
+
+function renderCategories() {
+  categoryGrid.innerHTML = CATEGORIES.map((c) => {
+    const imgs = getCategoryImages(c.id);
+    let innerHtml = `<span class="cat-empty-dot">+</span>`;
+    if (imgs.length === 1) {
+      innerHtml = `<img class="cat-single-img" src="${imgs[0]}" alt="${c.name}" loading="lazy" />`;
+    } else if (imgs.length > 1) {
+      innerHtml = `<div class="cat-collage">${imgs
+        .map((src) => `<div class="cat-collage-cell"><img src="${src}" alt="" loading="lazy" /></div>`)
+        .join("")}</div>`;
+    }
+    return `
+      <button class="cat-tile" data-category="${c.id}" type="button">
+        <div class="cat-thumb ${c.bg || "bg-amber"}">${innerHtml}</div>
+        <span>${c.name}</span>
+      </button>
+    `;
+  }).join("");
+}
+
+function getVariantInfo(item) {
+  if (!item.variants || item.variants.length === 0) {
+    return { key: `${item.id}::0`, label: item.unit || "", price: item.price, image: item.image };
+  }
+  const idx = state.selectedVariant[item.id] || 0;
+  const v = item.variants[idx] || item.variants[0];
+  return { key: `${item.id}::${idx}`, label: v.label, price: v.price, image: v.image || item.image };
+}
+
+function productCardHtml(item) {
+  const { key, label, price, image } = getVariantInfo(item);
+  const qty = state.cart[key] || 0;
+  const actionHtml =
+    qty === 0
+      ? `<button class="add-btn" data-action="add" data-key="${key}" type="button">ADD</button>`
+      : `<div class="qty-stepper">
+           <button data-action="dec" data-key="${key}" type="button" aria-label="Decrease">&minus;</button>
+           <span>${qty}</span>
+           <button data-action="inc" data-key="${key}" type="button" aria-label="Increase">+</button>
+         </div>`;
+
+  const variantHtml =
+    item.variants && item.variants.length > 0
+      ? `<select class="variant-select" data-product-id="${item.id}" aria-label="Select option for ${item.name}">
+           ${item.variants
+             .map((v, i) => `<option value="${i}" ${(state.selectedVariant[item.id] || 0) === i ? "selected" : ""}>${v.label}</option>`)
+             .join("")}
+         </select>`
+      : `<div class="product-unit">${label}</div>`;
+
+  return `
+    <article class="product-card">
+      <div>
+        <div class="product-visual">
+          ${item.badge18 ? `<span class="badge-18">18+</span>` : ""}
+          <img class="product-img" src="${image || "assets/products/p1.jpg"}" alt="${item.name}" loading="lazy" />
+          <div class="card-add-wrap">${actionHtml}</div>
+        </div>
+        <h3 class="product-title">${item.name}</h3>
+        ${variantHtml}
+      </div>
+      <div class="price-row">
+        <span class="price-now">₹${price}</span>
+      </div>
+    </article>
+  `;
+}
+
+function getFilteredProducts() {
+  const q = state.search.trim().toLowerCase();
+  return PRODUCTS.filter((p) => {
+    const matchCategory = state.category === "all" || p.category === state.category;
+    const catObj = CATEGORIES.find((c) => c.id === p.category);
+    const catName = catObj ? catObj.name.toLowerCase() : "";
+    const matchSearch =
+      !q ||
+      p.name.toLowerCase().includes(q) ||
+      p.category.toLowerCase().includes(q) ||
+      catName.includes(q) ||
+      (p.variants && p.variants.some((v) => v.label.toLowerCase().includes(q)));
+    return matchCategory && matchSearch;
+  });
+}
+
+function renderAll() {
+  renderCategories();
+  trendingRail.innerHTML = PRODUCTS.filter((p) => p.trending).map(productCardHtml).join("");
+
+  const list = getFilteredProducts();
+  productCount.textContent = `${list.length} item${list.length === 1 ? "" : "s"}`;
+
+  if (state.category === "all") {
+    productsHeading.textContent = "All Products";
+  } else {
+    const catObj = CATEGORIES.find((c) => c.id === state.category);
+    productsHeading.textContent = catObj ? catObj.name : "Products";
+  }
+
+  if (list.length === 0) {
+    productsGrid.innerHTML = "";
+    emptyState.hidden = false;
+    return;
+  }
+
+  emptyState.hidden = true;
+  productsGrid.innerHTML = list.map(productCardHtml).join("");
+}
+
+function resolveCartItem(key) {
+  const [id, idxStr] = key.split("::");
+  const item = PRODUCTS.find((p) => p.id === id);
+  if (!item) return null;
+  const idx = Number(idxStr) || 0;
+  if (item.variants && item.variants[idx]) {
+    const v = item.variants[idx];
+    return { name: `${item.name} (${v.label})`, price: v.price, image: v.image || item.image };
+  }
+  return { name: `${item.name}${item.unit ? ` (${item.unit})` : ""}`, price: item.price, image: item.image };
+}
+
+function updateCartUI() {
+  let totalQty = 0;
+  let totalAmount = 0;
+
+  for (const [key, qty] of Object.entries(state.cart)) {
+    if (qty <= 0) continue;
+    const info = resolveCartItem(key);
+    if (info) {
+      totalQty += qty;
+      totalAmount += info.price * qty;
+    }
+  }
+
+  const grandTotal = totalQty > 0 ? totalAmount + DELIVERY_FEE + PLATFORM_FEE : 0;
+
+  if (totalQty > 0) {
+    floatingCartWrap.hidden = false;
+    cartQtyBadge.textContent = `${totalQty} item${totalQty > 1 ? "s" : ""}`;
+    cartTotalText.textContent = `₹${grandTotal}`;
+  } else {
+    floatingCartWrap.hidden = true;
+  }
+
+  billSubtotal.textContent = `₹${totalAmount}`;
+  billDeliveryFee.textContent = totalQty > 0 ? `₹${DELIVERY_FEE}` : "₹0";
+  billPlatformFee.textContent = totalQty > 0 ? `₹${PLATFORM_FEE}` : "₹0";
+  billGrandTotal.textContent = `₹${grandTotal}`;
+}
+
+function renderCartModal() {
+  cartDropPoint.textContent = state.location;
+  const entries = Object.entries(state.cart).filter(([, qty]) => qty > 0);
+
+  if (entries.length === 0) {
+    cartItemsList.innerHTML = `<p style="text-align:center;color:#6b7280;font-size:13px;">Your cart is empty.</p>`;
+    placeOrderBtn.disabled = true;
+    placeOrderBtn.style.opacity = "0.5";
+    return;
+  }
+
+  placeOrderBtn.disabled = false;
+  placeOrderBtn.style.opacity = "1";
+
+  cartItemsList.innerHTML = entries
+    .map(([key, qty]) => {
+      const info = resolveCartItem(key);
+      if (!info) return "";
+      return `
+        <div class="cart-row">
+          <div class="cart-row-left">
+            <img class="cart-row-thumb" src="${info.image || "assets/products/p1.jpg"}" alt="${info.name}" />
+            <div class="cart-row-info">
+              <span class="cart-row-name">${info.name}</span>
+              <span class="cart-row-price">₹${info.price} &times; ${qty} = ₹${info.price * qty}</span>
+            </div>
+          </div>
+          <div class="qty-stepper">
+            <button data-action="dec" data-key="${key}" type="button">&minus;</button>
+            <span>${qty}</span>
+            <button data-action="inc" data-key="${key}" type="button">+</button>
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+}
+
+function openCategoryPage(catId) {
+  activePageCat = catId;
+  catPageSearchInput.value = "";
+  renderCategoryPage();
+  categoryPageOverlay.hidden = false;
+}
+
+function renderCategoryPage() {
+  if (!activePageCat) return;
+  const catObj = CATEGORIES.find((c) => c.id === activePageCat);
+  catPageTitle.textContent = catObj ? catObj.name : "Products";
+
+  const q = catPageSearchInput.value.trim().toLowerCase();
+  const list = PRODUCTS.filter((p) => {
+    if (p.category !== activePageCat) return false;
+    if (!q) return true;
+    return (
+      p.name.toLowerCase().includes(q) ||
+      (p.variants && p.variants.some((v) => v.label.toLowerCase().includes(q)))
+    );
+  });
+
+  catPageCount.textContent = `${list.length} item${list.length === 1 ? "" : "s"}`;
+  if (list.length === 0) {
+    catPageGrid.innerHTML = `<p style="grid-column:1/-1;text-align:center;color:var(--ink-muted);font-size:13px;padding:28px 0;">No matching products in this category.</p>`;
+  } else {
+    catPageGrid.innerHTML = list.map(productCardHtml).join("");
+  }
+}
+
+function adjustCart(key, delta) {
+  const current = state.cart[key] || 0;
+  const next = Math.max(0, current + delta);
+  if (next === 0) {
+    delete state.cart[key];
+  } else {
+    state.cart[key] = next;
+  }
+  renderAll();
+  renderCategoryPage();
+  updateCartUI();
+  if (!cartModal.hidden) {
+    renderCartModal();
+  }
+}
+
+function setCategory(cat) {
+  state.category = cat;
+  renderAll();
+}
+
+function showToast(title, msg = "") {
+  orderToast.querySelector("strong").textContent = title;
+  toastMessage.textContent = msg;
+  toastMessage.hidden = !msg;
+  orderToast.hidden = false;
+  setTimeout(() => {
+    orderToast.hidden = true;
+  }, 3000);
+}
+
+function handleCardClick(e) {
+  const btn = e.target.closest("button[data-action]");
+  if (!btn) return;
+  adjustCart(btn.dataset.key, btn.dataset.action === "dec" ? -1 : 1);
+}
+
+function handleVariantChange(e) {
+  const sel = e.target.closest("select.variant-select");
+  if (!sel) return;
+  state.selectedVariant[sel.dataset.productId] = Number(sel.value);
+  renderAll();
+  renderCategoryPage();
+}
+
+productsGrid.addEventListener("click", handleCardClick);
+trendingRail.addEventListener("click", handleCardClick);
+catPageGrid.addEventListener("click", handleCardClick);
+cartItemsList.addEventListener("click", handleCardClick);
+
+productsGrid.addEventListener("change", handleVariantChange);
+trendingRail.addEventListener("change", handleVariantChange);
+catPageGrid.addEventListener("change", handleVariantChange);
+
+categoryGrid.addEventListener("click", (e) => {
+  const tile = e.target.closest(".cat-tile");
+  if (!tile) return;
+  openCategoryPage(tile.dataset.category);
+});
+
+closeCategoryPage.addEventListener("click", () => {
+  categoryPageOverlay.hidden = true;
+  activePageCat = null;
+});
+
+catPageSearchInput.addEventListener("input", renderCategoryPage);
+
+searchInput.addEventListener("input", (e) => {
+  state.search = e.target.value;
+  clearSearchBtn.hidden = state.search.length === 0;
+  renderAll();
+});
+
+clearSearchBtn.addEventListener("click", () => {
+  state.search = "";
+  searchInput.value = "";
+  clearSearchBtn.hidden = true;
+  renderAll();
+});
+
+resetFilterBtn.addEventListener("click", () => {
+  state.search = "";
+  searchInput.value = "";
+  clearSearchBtn.hidden = true;
+  setCategory("all");
+});
+
+locationBtn.addEventListener("click", () => {
+  locationModal.hidden = false;
+});
+
+closeLocationModal.addEventListener("click", () => {
+  locationModal.hidden = true;
+});
+
+locationModal.addEventListener("click", (e) => {
+  if (e.target === locationModal) locationModal.hidden = true;
+});
+
+detectLiveLocBtn.addEventListener("click", () => {
+  if (!navigator.geolocation) {
+    locStatus.textContent = "Geolocation is not supported by your browser.";
+    locStatus.hidden = false;
+    return;
+  }
+  locStatus.textContent = "Detecting your live location...";
+  locStatus.hidden = false;
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      const lat = pos.coords.latitude.toFixed(4);
+      const lng = pos.coords.longitude.toFixed(4);
+      state.location = `Live (${lat}, ${lng})`;
+      selectedLocation.textContent = state.location;
+      locStatus.textContent = `Location set: ${lat}, ${lng}`;
+      setTimeout(() => {
+        locationModal.hidden = true;
+      }, 600);
+    },
+    () => {
+      locStatus.textContent = "Location permission denied. Enter your landmark below.";
+    },
+    { enableHighAccuracy: true, timeout: 10000 }
+  );
+});
+
+toggleAddAddressBtn.addEventListener("click", () => {
+  addAddressForm.hidden = false;
+  toggleAddAddressBtn.hidden = true;
+});
+
+cancelAddressBtn.addEventListener("click", () => {
+  addAddressForm.hidden = true;
+  toggleAddAddressBtn.hidden = false;
+});
+
+const hostelFields = document.getElementById("hostelFields");
+const pgFields = document.getElementById("pgFields");
+
+function syncAddressMode() {
+  const isHostel = activeAddressLabel === "Hostel";
+  hostelFields.hidden = !isHostel;
+  pgFields.hidden = isHostel;
+  document.getElementById("hostelGate").required = isHostel;
+  document.getElementById("hostelPhone").required = isHostel;
+  document.getElementById("addrBuilding").required = !isHostel;
+  document.getElementById("addrPhone").required = !isHostel;
+}
+
+addrLabelPills.addEventListener("click", (e) => {
+  const pill = e.target.closest(".addr-pill");
+  if (!pill) return;
+  activeAddressLabel = pill.dataset.label;
+  addrLabelPills.querySelectorAll(".addr-pill").forEach((p) => p.classList.remove("active"));
+  pill.classList.add("active");
+  syncAddressMode();
+});
+
+addAddressForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  let entry;
+  let display;
+
+  if (activeAddressLabel === "Hostel") {
+    const gate = document.getElementById("hostelGate").value.trim();
+    const phone = document.getElementById("hostelPhone").value.trim();
+    if (!gate || !phone) return;
+    entry = { label: "Hostel", building: gate, room: "", phone, landmark: "" };
+    display = `Hostel - ${gate}`;
+  } else {
+    const building = document.getElementById("addrBuilding").value.trim();
+    const room = document.getElementById("addrRoom").value.trim();
+    const phone = document.getElementById("addrPhone").value.trim();
+    const landmark = document.getElementById("addrLandmark").value.trim();
+    if (!building || !phone) return;
+    entry = { label: "PG / Flat", building, room, phone, landmark };
+    display = [building, room].filter(Boolean).join(", ");
+  }
+
+  savedAddresses.unshift(entry);
+  localStorage.setItem("buzzzin_addresses_v1", JSON.stringify(savedAddresses));
+
+  state.location = display;
+  selectedLocation.textContent = display;
+
+  addAddressForm.reset();
+  addAddressForm.hidden = true;
+  toggleAddAddressBtn.hidden = false;
+  syncAddressMode();
+  renderSavedAddresses();
+  locationModal.hidden = true;
+});
+
+savedAddressesList.addEventListener("click", (e) => {
+  const card = e.target.closest(".saved-addr-card");
+  if (!card) return;
+  const addr = savedAddresses[Number(card.dataset.addrIdx)];
+  if (!addr) return;
+  const display = addr.label === "Hostel" ? `Hostel - ${addr.building}` : [addr.building, addr.room].filter(Boolean).join(", ");
+  state.location = display;
+  selectedLocation.textContent = display;
+  renderSavedAddresses();
+  locationModal.hidden = true;
+});
+
+renderSavedAddresses();
+syncAddressMode();
+
+openCartBtn.addEventListener("click", () => {
+  renderCartModal();
+  cartModal.hidden = false;
+});
+
+document.getElementById("navCartBtn").addEventListener("click", () => {
+  renderCartModal();
+  cartModal.hidden = false;
+});
+
+closeCartModal.addEventListener("click", () => {
+  cartModal.hidden = true;
+});
+
+document.getElementById("cartChangeLocBtn").addEventListener("click", () => {
+  locationModal.hidden = false;
+});
+
+placeOrderBtn.addEventListener("click", () => {
+  const note = document.getElementById("roomNote").value.trim();
+  const entries = Object.entries(state.cart).filter(([, qty]) => qty > 0);
+  let total = 0;
+  const itemSummary = entries
+    .map(([key, qty]) => {
+      const info = resolveCartItem(key);
+      if (!info) return null;
+      total += info.price * qty;
+      return `${info.name} x${qty}`;
+    })
+    .filter(Boolean)
+    .join(", ");
+
+  if (entries.length > 0) {
+    orderHistory.unshift({
+      id: `BZ${Date.now().toString().slice(-4)}`,
+      items: itemSummary,
+      total: total + DELIVERY_FEE + PLATFORM_FEE,
+      location: state.location,
+      time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+    });
+    localStorage.setItem("buzzzin_orders_v1", JSON.stringify(orderHistory.slice(0, 10)));
+  }
+
+  state.cart = {};
+  cartModal.hidden = true;
+  renderAll();
+  updateCartUI();
+  showToast("Order placed");
+});
+
+document.querySelectorAll(".bottom-nav .nav-item").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const nav = btn.dataset.nav;
+    if (nav === "cart") return;
+    document.querySelectorAll(".bottom-nav .nav-item").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+
+    if (nav === "home") {
+      setCategory("all");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } else if (nav === "snacks") {
+      setCategory("snacks");
+      document.getElementById("productsSection").scrollIntoView({ behavior: "smooth" });
+    } else if (nav === "drinks") {
+      setCategory("drinks");
+      document.getElementById("productsSection").scrollIntoView({ behavior: "smooth" });
+    }
+  });
+});
+
+let userProfile = { name: "Student", email: "", phone: "" };
+let orderHistory = [];
+try {
+  userProfile = JSON.parse(localStorage.getItem("buzzzin_profile_v1") || "null") || userProfile;
+  orderHistory = JSON.parse(localStorage.getItem("buzzzin_orders_v1") || "[]");
+} catch (_) {}
+
+const ordersDrawer = document.getElementById("ordersDrawer");
+
+function renderProfile() {
+  const name = userProfile.name && userProfile.name !== "Student" ? userProfile.name : "Your account";
+  profileDisplayName.textContent = name;
+  const sub = [userProfile.phone, userProfile.email].filter(Boolean).join(" · ");
+  profileDisplaySub.textContent = sub || "Tap Edit profile details below";
+  profileLocText.textContent = state.location;
+
+  if (!orderHistory.length) {
+    profileOrdersList.innerHTML = `<p style="margin:0;font-size:12px;color:#6b7280;">No orders placed yet.</p>`;
+  } else {
+    profileOrdersList.innerHTML = orderHistory
+      .map(
+        (o) => `
+        <div class="order-history-card">
+          <div class="order-history-top">
+            <span>Order #${o.id} &middot; ${o.time}</span>
+            <span>₹${o.total}</span>
+          </div>
+          <div class="order-history-items">${o.items}</div>
+        </div>
+      `
+      )
+      .join("");
+  }
+}
+
+passBtn.addEventListener("click", () => {
+  renderProfile();
+  profileModal.hidden = false;
+});
+
+closeProfileModal.addEventListener("click", () => {
+  profileModal.hidden = true;
+});
+
+profileModal.addEventListener("click", (e) => {
+  if (e.target === profileModal) profileModal.hidden = true;
+});
+
+editProfileToggleBtn.addEventListener("click", () => {
+  document.getElementById("profName").value = userProfile.name || "";
+  document.getElementById("profEmail").value = userProfile.email || "";
+  document.getElementById("profPhone").value = userProfile.phone || "";
+  profileForm.hidden = false;
+});
+
+cancelProfileBtn.addEventListener("click", () => {
+  profileForm.hidden = true;
+});
+
+profileForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  userProfile = {
+    name: document.getElementById("profName").value.trim() || "Student",
+    email: document.getElementById("profEmail").value.trim(),
+    phone: document.getElementById("profPhone").value.trim()
+  };
+  localStorage.setItem("buzzzin_profile_v1", JSON.stringify(userProfile));
+  profileForm.hidden = true;
+  renderProfile();
+});
+
+profileChangeLocBtn.addEventListener("click", () => {
+  profileModal.hidden = true;
+  locationModal.hidden = false;
+});
+
+document.getElementById("pqOrdersBtn").addEventListener("click", () => {
+  ordersDrawer.hidden = !ordersDrawer.hidden;
+});
+
+document.getElementById("toggleOrdersSectionBtn").addEventListener("click", () => {
+  ordersDrawer.hidden = !ordersDrawer.hidden;
+});
+
+document.getElementById("pqWalletBtn").addEventListener("click", () => {
+  showToast("BuzzzIn Wallet", "Balance: ₹0");
+});
+
+document.getElementById("pqHelpBtn").addEventListener("click", () => {
+  showToast("Campus Support", "Available 7 AM – 9 PM");
+});
+
+document.getElementById("pqWishlistBtn").addEventListener("click", () => {
+  showToast("Your wishlist is empty");
+});
+
+document.getElementById("pqRxBtn").addEventListener("click", () => {
+  showToast("No prescriptions uploaded");
+});
+
+// Light / Dark Appearance Toggle
+const appearanceToggleBtn = document.getElementById("appearanceToggleBtn");
+const appearanceLabel = document.getElementById("appearanceLabel");
+let currentTheme = localStorage.getItem("buzzzin_theme_v1") || "light";
+
+function applyTheme(theme) {
+  currentTheme = theme;
+  document.documentElement.setAttribute("data-theme", theme);
+  appearanceLabel.textContent = theme === "dark" ? "DARK" : "LIGHT";
+  localStorage.setItem("buzzzin_theme_v1", theme);
+}
+
+appearanceToggleBtn.addEventListener("click", () => {
+  applyTheme(currentTheme === "dark" ? "light" : "dark");
+});
+
+applyTheme(currentTheme);
+
+// Dismiss writing-animation splash loader
+const splashLoader = document.getElementById("splashLoader");
+if (splashLoader) {
+  setTimeout(() => {
+    splashLoader.classList.add("hide");
+    setTimeout(() => {
+      splashLoader.hidden = true;
+    }, 400);
+  }, 2000);
+}
+
+// Live sync if admin page edits in another tab
+window.addEventListener("storage", (e) => {
+  if (e.key === STORAGE_KEYS.categories || e.key === STORAGE_KEYS.products) {
+    CATEGORIES = getCategories();
+    PRODUCTS = getProducts();
+    renderAll();
+    updateCartUI();
+  }
+});
+
+renderAll();
+updateCartUI();

@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BuzzzIn Admin — Manage Store</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="admin.css" />
+</head>
+<body>
+  <div class="admin-layout">
+
+    <!-- Desktop Sidebar / Mobile Top Header -->
+    <aside class="admin-sidebar">
+      <div class="sidebar-top">
+        <div class="brand-group">
+          <div class="brand-title" style="display:flex;align-items:center;gap:8px;">
+            <img src="assets/logo.svg" alt="" width="24" height="24" style="border-radius:6px;" />
+            <span>Buzzz<span>In</span> Admin</span>
+          </div>
+          <p id="statsText">Loading catalog...</p>
+        </div>
+      </div>
+
+      <nav class="admin-tabs" aria-label="Admin Navigation">
+        <button class="tab-btn active" data-tab="items" type="button">
+          <span>Products / Items</span>
+          <span class="nav-count" id="navItemCount">0</span>
+        </button>
+        <button class="tab-btn" data-tab="categories" type="button">
+          <span>Categories</span>
+          <span class="nav-count" id="navCatCount">0</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button id="resetAllBtn" class="btn-outline-danger" type="button">Reset Defaults</button>
+      </div>
+    </aside>
+
+    <!-- Main PC Workspace -->
+    <main class="admin-main">
+      <!-- ITEMS TAB -->
+      <section id="itemsTab" class="tab-panel">
+        <div class="panel-header">
+          <div>
+            <h2>Store Inventory</h2>
+            <p class="panel-sub">Add, edit, or remove products and variants. Changes sync live to the storefront.</p>
+          </div>
+          <div class="header-actions">
+            <button id="quickAddCatBtn" class="btn-secondary" type="button">+ Category</button>
+            <button id="addItemBtn" class="btn-primary" type="button">+ Add Item</button>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <input type="search" id="adminSearch" class="input-field" placeholder="Search by item name or category..." />
+          <select id="adminCatFilter" class="input-field select-compact"></select>
+        </div>
+
+        <div id="itemsList" class="card-grid"></div>
+      </section>
+
+      <!-- CATEGORIES TAB -->
+      <section id="categoriesTab" class="tab-panel" hidden>
+        <div class="panel-header">
+          <div>
+            <h2>Categories</h2>
+            <p class="panel-sub">Organize your storefront sections, icons, and tile colors.</p>
+          </div>
+          <div class="header-actions">
+            <button id="addCatBtn" class="btn-primary" type="button">+ Add Category</button>
+          </div>
+        </div>
+
+        <div id="categoriesList" class="card-grid"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Add / Edit Item Modal -->
+  <div class="modal-backdrop" id="itemModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="itemModalTitle">
+      <div class="modal-head">
+        <h2 id="itemModalTitle">Add Item</h2>
+        <button class="close-btn" id="closeItemModal" type="button">&times;</button>
+      </div>
+
+      <form id="itemForm" class="form-grid">
+        <input type="hidden" id="itemId" />
+
+        <label class="field">
+          <span>Item Name *</span>
+          <input type="text" id="itemName" required placeholder="e.g. Maggi Masala Noodles" />
+        </label>
+
+        <div class="row-2">
+          <label class="field">
+            <span>Category *</span>
+            <div class="cat-select-row">
+              <select id="itemCategory" required></select>
+              <button type="button" id="inlineAddCatBtn" class="btn-small" title="Add new category">+ New</button>
+            </div>
+          </label>
+          <label class="field">
+            <span>Base Price (₹) *</span>
+            <input type="number" id="itemPrice" required min="1" placeholder="20" />
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Unit / Pack</span>
+          <input type="text" id="itemUnit" placeholder="e.g. 250 ml" />
+        </label>
+
+        <label class="field">
+          <span>Image URL or Upload</span>
+          <div class="img-input-row">
+            <input type="text" id="itemImage" placeholder="assets/products/p1.jpg or https://..." />
+            <label class="upload-pill">
+              Upload
+              <input type="file" id="itemImageFile" accept="image/*" hidden />
+            </label>
+          </div>
+        </label>
+
+        <div class="checkbox-row">
+          <label><input type="checkbox" id="itemTrending" /> Show in Trending</label>
+          <label><input type="checkbox" id="itemBadge18" /> 18+ Badge</label>
+        </div>
+
+        <div class="variants-box">
+          <div class="variants-head">
+            <span>Variants / Sizes (Optional)</span>
+            <button type="button" id="addVariantBtn" class="btn-small">+ Add Variant</button>
+          </div>
+          <div id="variantsContainer" class="variants-list"></div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="cancelItemBtn" class="btn-secondary">Cancel</button>
+          <button type="submit" class="btn-primary">Save Item</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add / Edit Category Modal -->
+  <div class="modal-backdrop" id="catModal" hidden>
+    <div class="modal-card modal-sm" role="dialog" aria-modal="true" aria-labelledby="catModalTitle">
+      <div class="modal-head">
+        <h2 id="catModalTitle">Add Category</h2>
+        <button class="close-btn" id="closeCatModal" type="button">&times;</button>
+      </div>
+
+      <form id="catForm" class="form-grid">
+        <input type="hidden" id="catId" />
+
+        <label class="field">
+          <span>Category Name *</span>
+          <input type="text" id="catName" required placeholder="e.g. Ice Creams" />
+        </label>
+
+        <label class="field">
+          <span>Tile Color</span>
+          <select id="catBg">
+            <option value="bg-amber">Warm Yellow</option>
+            <option value="bg-blue">Soft Blue</option>
+            <option value="bg-green">Mint Green</option>
+            <option value="bg-purple">Lavender</option>
+            <option value="bg-gray">Neutral Gray</option>
+          </select>
+        </label>
+
+        <div class="modal-actions">
+          <button type="button" id="cancelCatBtn" class="btn-secondary">Cancel</button>
+          <button type="submit" class="btn-primary">Save Category</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="adminToast" hidden>Saved!</div>
+
+  <script src="store-data.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>

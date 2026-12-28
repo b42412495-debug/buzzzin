@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#bbf7d0" />
+  <title>BuzzzIn — Campus Delivery</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Writing-Animation Splash Loading Screen -->
+  <div class="splash-loader" id="splashLoader" aria-hidden="true">
+    <div class="splash-inner">
+      <svg class="splash-bag-icon" width="68" height="68" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="2" y="2" width="60" height="60" rx="16" fill="#DCFCE7" stroke="#0C831F" stroke-width="2.5"/>
+        <path d="M20 24H44L46 50H18L20 24Z" fill="#0C831F"/>
+        <path d="M26 24V19C26 15.7 28.7 13 32 13C35.3 13 38 15.7 38 19V24" stroke="#0C831F" stroke-width="2.8" stroke-linecap="round"/>
+        <path d="M33 29L27 38H32L30 45L37 36H32L33 29Z" fill="#FFBE0B"/>
+      </svg>
+      <svg class="splash-svg" viewBox="0 0 320 96" role="img" aria-label="BuzzzIn">
+        <text x="50%" y="58" text-anchor="middle" class="splash-word">
+          Buzzz<tspan class="splash-in">In</tspan>
+        </text>
+        <path class="splash-underline" d="M58 74 Q160 84 262 72" fill="none" />
+      </svg>
+      <p class="splash-tagline">Campus Delivery</p>
+    </div>
+  </div>
+
+  <div class="app-shell" id="appShell">
+
+    <!-- Light Green-to-White Sticky Header -->
+    <header class="top-header">
+      <div class="header-top">
+        <div class="delivery-block">
+          <div class="brand-row">
+            <img src="assets/logo.svg" alt="" class="brand-logo-img" width="34" height="34" />
+            <span class="brand-pill">Buzzz<span>In</span></span>
+          </div>
+          <button class="location-btn" id="locationBtn" type="button" aria-label="Set live delivery location">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+              <circle cx="12" cy="10" r="3"></circle>
+            </svg>
+            <span class="location-value" id="selectedLocation">Use live location</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </button>
+        </div>
+
+        <button class="account-btn" id="passBtn" type="button" aria-label="Student Account">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Search Bar -->
+      <div class="search-wrap">
+        <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input
+          type="search"
+          id="searchInput"
+          class="search-input"
+          placeholder='Search "maggi", "dolo", "dairy milk", "sprite"...'
+          autocomplete="off"
+        />
+        <button class="clear-search" id="clearSearchBtn" type="button" aria-label="Clear search" hidden>&times;</button>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main class="app-content">
+
+      <!-- Campus Store Banner -->
+      <section class="zepto-banner" aria-label="Campus Store Hours">
+        <div class="zepto-banner-left">
+          <span class="zepto-tag">OPEN 7 AM – 9 PM</span>
+          <h1>Campus Hostel Store</h1>
+          <p>Drinks, snacks, chocolates, meds &amp; stationery</p>
+        </div>
+        <div class="zepto-timer-box">
+          <span class="timer-cap">CLOSES AT</span>
+          <span class="timer-val">9:00 PM</span>
+        </div>
+      </section>
+
+      <!-- Trending Rail -->
+      <section class="section-block" aria-label="Trending in Hostels">
+        <div class="section-head">
+          <h2>Trending in Hostels</h2>
+          <a href="#productsSection" class="see-all">see all</a>
+        </div>
+        <div class="horizontal-rail" id="trendingRail"></div>
+      </section>
+
+      <!-- Shop by Category (9 categories) -->
+      <section class="section-block" aria-label="Shop by Category">
+        <div class="section-head">
+          <h2>Shop by category</h2>
+        </div>
+        <div class="category-grid-3" id="categoryGrid"></div>
+      </section>
+
+      <!-- Main Products Grid -->
+      <section class="section-block" id="productsSection" aria-label="All Products">
+        <div class="section-head">
+          <h2 id="productsHeading">All Products</h2>
+          <span class="section-count" id="productCount">0 items</span>
+        </div>
+
+        <div class="products-grid" id="productsGrid"></div>
+
+        <div class="empty-state" id="emptyState" hidden>
+          <p class="empty-title">No items found</p>
+          <p class="empty-sub">Try searching "maggi", "dolo", or reset filters.</p>
+          <button class="reset-btn" id="resetFilterBtn" type="button">Show all items</button>
+        </div>
+      </section>
+
+      <footer class="app-footer">
+        <p><strong>BuzzzIn</strong> &middot; Campus Quick Commerce &middot; 7 AM – 9 PM &middot; <a href="admin.html" style="color:#0c831f;font-weight:700;text-decoration:none;">Manage Store</a></p>
+      </footer>
+
+    </main>
+
+    <!-- Floating Green Cart Bar -->
+    <div class="floating-cart-wrap" id="floatingCartWrap" hidden>
+      <button class="floating-cart-btn" id="openCartBtn" type="button">
+        <div class="cart-left">
+          <div class="cart-bag-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+          </div>
+          <div class="cart-meta">
+            <span class="cart-qty-badge" id="cartQtyBadge">0 items</span>
+            <span class="cart-total-text" id="cartTotalText">₹0</span>
+          </div>
+        </div>
+        <div class="cart-right">
+          <span>View Cart</span>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </div>
+      </button>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav" aria-label="Primary Navigation">
+      <button class="nav-item active" data-nav="home" type="button">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+          <polyline points="9 22 9 12 15 12 15 22"></polyline>
+        </svg>
+        <span>Home</span>
+      </button>
+      <button class="nav-item" data-nav="snacks" type="button">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+          <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+          <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+          <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+        </svg>
+        <span>Snacks</span>
+      </button>
+      <button class="nav-item" data-nav="drinks" type="button">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+        </svg>
+        <span>Drinks</span>
+      </button>
+      <button class="nav-item" id="navCartBtn" data-nav="cart" type="button">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="9" cy="21" r="1"></circle>
+          <circle cx="20" cy="21" r="1"></circle>
+          <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+        </svg>
+        <span>Cart</span>
+      </button>
+    </nav>
+
+    <!-- Live Location Bottom Sheet -->
+    <div class="sheet-backdrop" id="locationModal" hidden>
+      <div class="bottom-sheet" role="dialog" aria-modal="true" aria-labelledby="locSheetTitle">
+        <div class="sheet-handle"></div>
+        <div class="sheet-header">
+          <h3 id="locSheetTitle">Delivery location</h3>
+          <button class="sheet-close" id="closeLocationModal" type="button" aria-label="Close">&times;</button>
+        </div>
+        <p class="sheet-sub">We deliver directly to your live GPS location.</p>
+
+        <button class="live-loc-btn" id="detectLiveLocBtn" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path>
+            <circle cx="12" cy="12" r="7"></circle>
+          </svg>
+          <span>Detect my live location</span>
+        </button>
+        <p class="loc-status" id="locStatus" hidden></p>
+
+        <div id="savedAddressesWrap" class="saved-addresses-wrap" hidden>
+          <div class="addr-section-title">Saved addresses</div>
+          <div id="savedAddressesList" class="saved-addresses-list"></div>
+        </div>
+
+        <button class="add-address-toggle" id="toggleAddAddressBtn" type="button">+ Add your Address</button>
+
+        <form id="addAddressForm" class="add-address-form" hidden>
+          <div class="addr-label-pills" id="addrLabelPills">
+            <button type="button" class="addr-pill active" data-label="Hostel">Hostel</button>
+            <button type="button" class="addr-pill" data-label="PG / Flat">PG / Flat</button>
+          </div>
+
+          <div id="hostelFields" class="addr-mode-fields">
+            <input type="text" id="hostelGate" class="note-input" placeholder="Gate number * (e.g. Gate 2)" required />
+            <input type="tel" id="hostelPhone" class="note-input" placeholder="Phone number *" required />
+          </div>
+
+          <div id="pgFields" class="addr-mode-fields" hidden>
+            <input type="text" id="addrBuilding" class="note-input" placeholder="PG / Flat / Street *" />
+            <div class="addr-row-2">
+              <input type="text" id="addrRoom" class="note-input" placeholder="Room / Floor No." />
+              <input type="tel" id="addrPhone" class="note-input" placeholder="Phone number *" />
+            </div>
+            <input type="text" id="addrLandmark" class="note-input" placeholder="Nearby landmark (optional)" />
+          </div>
+
+          <div class="addr-form-actions">
+            <button type="button" id="cancelAddressBtn" class="addr-cancel-btn">Cancel</button>
+            <button type="submit" class="save-loc-btn">Save Address</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Full-Page Cart & Checkout View -->
+    <div class="cart-page-overlay" id="cartModal" hidden>
+      <div class="cart-page-scroll" role="dialog" aria-modal="true" aria-labelledby="cartSheetTitle">
+        <header class="cat-page-header">
+          <button class="cat-page-back" id="closeCartModal" type="button" aria-label="Back">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="19" y1="12" x2="5" y2="12"></line>
+              <polyline points="12 19 5 12 12 5"></polyline>
+            </svg>
+          </button>
+          <div class="cat-page-title-wrap">
+            <h2 id="cartSheetTitle">Checkout</h2>
+            <span>Review items &amp; delivery</span>
+          </div>
+        </header>
+
+        <div class="cart-page-body">
+          <div class="cart-eta-banner">
+            <span>Delivering to <strong id="cartDropPoint">Live Location</strong></span>
+            <button type="button" id="cartChangeLocBtn" class="text-action">Change</button>
+          </div>
+
+          <div class="cart-card-box">
+            <div class="cart-items-list" id="cartItemsList"></div>
+          </div>
+
+          <div class="cart-card-box">
+            <label for="roomNote" class="note-label">Delivery instructions (optional)</label>
+            <input type="text" id="roomNote" class="note-input" placeholder="e.g. Call on arrival, Gate 2" />
+          </div>
+
+          <div class="bill-summary">
+            <div class="bill-title">Bill details</div>
+            <div class="bill-row">
+              <span>Item total</span>
+              <span id="billSubtotal">₹0</span>
+            </div>
+            <div class="bill-row">
+              <span>Delivery fee</span>
+              <span id="billDeliveryFee">₹30</span>
+            </div>
+            <div class="bill-row">
+              <span>Platform fee</span>
+              <span id="billPlatformFee">₹10</span>
+            </div>
+            <div class="bill-row bill-grand">
+              <span>Grand total</span>
+              <span id="billGrandTotal">₹0</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="cart-page-footer">
+          <button class="place-order-btn" id="placeOrderBtn" type="button">
+            Place Order &middot; Pay via UPI / Cash
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Order Confirmation Toast -->
+    <div class="toast" id="orderToast" role="status" aria-live="polite" hidden>
+      <span class="toast-dot"></span>
+      <div>
+        <strong>Order placed</strong>
+        <p id="toastMessage">Rider assigned. On the way!</p>
+      </div>
+    </div>
+
+    <!-- Category Products Full-Page View -->
+    <div class="category-page-overlay" id="categoryPageOverlay" hidden>
+      <div class="category-page-scroll">
+        <header class="cat-page-header">
+          <button class="cat-page-back" id="closeCategoryPage" type="button" aria-label="Back to Home">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="19" y1="12" x2="5" y2="12"></line>
+              <polyline points="12 19 5 12 12 5"></polyline>
+            </svg>
+          </button>
+          <div class="cat-page-title-wrap">
+            <h2 id="catPageTitle">Category</h2>
+            <span id="catPageCount">0 items</span>
+          </div>
+        </header>
+
+        <div class="cat-page-search">
+          <input type="search" id="catPageSearchInput" class="search-input" placeholder="Search in this category..." autocomplete="off" />
+        </div>
+
+        <div class="cat-page-body">
+          <div class="products-grid" id="catPageGrid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Full-Page Student Profile View (Blinkit-inspired) -->
+    <div class="profile-page-overlay" id="profileModal" hidden>
+      <div class="profile-page-scroll">
+        <!-- Light Green Gradient Top Hero -->
+        <div class="profile-page-hero">
+          <button class="profile-back-btn" id="closeProfileModal" type="button" aria-label="Back to Store">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="19" y1="12" x2="5" y2="12"></line>
+              <polyline points="12 19 5 12 12 5"></polyline>
+            </svg>
+          </button>
+
+          <div class="profile-big-avatar" id="profileAvatar">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/>
+            </svg>
+          </div>
+          <h2 class="profile-page-title" id="profileDisplayName">Your account</h2>
+          <p class="profile-page-sub" id="profileDisplaySub">Tap to add phone &amp; email</p>
+        </div>
+
+        <div class="profile-page-body">
+          <!-- 3 Quick Action Tiles -->
+          <div class="profile-quick-grid">
+            <button type="button" class="profile-quick-card" id="pqOrdersBtn">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>
+              </svg>
+              <span>Your orders</span>
+            </button>
+            <button type="button" class="profile-quick-card" id="pqWalletBtn">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="5" width="20" height="14" rx="2"/><path d="M16 12h4"/>
+              </svg>
+              <span>BuzzzIn Wallet</span>
+            </button>
+            <button type="button" class="profile-quick-card" id="pqHelpBtn">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+              </svg>
+              <span>Need help?</span>
+            </button>
+          </div>
+
+          <!-- Inline Edit Profile Form (toggled) -->
+          <form id="profileForm" class="add-address-form" hidden>
+            <input type="text" id="profName" class="note-input" placeholder="Full Name *" required />
+            <input type="tel" id="profPhone" class="note-input" placeholder="Phone Number" />
+            <input type="email" id="profEmail" class="note-input" placeholder="Email (e.g. name@gmail.com)" />
+            <div class="addr-form-actions">
+              <button type="button" id="cancelProfileBtn" class="addr-cancel-btn">Cancel</button>
+              <button type="submit" class="save-loc-btn">Save Profile</button>
+            </div>
+          </form>
+
+          <!-- Standalone Menu Rows -->
+          <div class="profile-menu-card">
+            <button type="button" class="profile-menu-row" id="editProfileToggleBtn">
+              <span class="pm-left">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                <span>Edit profile details</span>
+              </span>
+              <span class="pm-right">&rsaquo;</span>
+            </button>
+          </div>
+
+          <div class="profile-menu-card">
+            <button type="button" class="profile-menu-row" id="appearanceToggleBtn">
+              <span class="pm-left">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                <span>Appearance</span>
+              </span>
+              <span class="pm-pill" id="appearanceLabel">LIGHT</span>
+            </button>
+          </div>
+
+          <!-- Your Information Grouped Section -->
+          <div class="profile-group-card">
+            <div class="profile-group-title">Your information</div>
+
+            <button type="button" class="profile-menu-row" id="profileChangeLocBtn">
+              <span class="pm-left">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+                <span>Address book (<span id="profileLocText">Live Location</span>)</span>
+              </span>
+              <span class="pm-right">&rsaquo;</span>
+            </button>
+
+            <button type="button" class="profile-menu-row" id="toggleOrdersSectionBtn">
+              <span class="pm-left">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                <span>Order history</span>
+              </span>
+              <span class="pm-right">&rsaquo;</span>
+            </button>
+
+            <button type="button" class="profile-menu-row" id="pqWishlistBtn">
+              <span class="pm-left">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                <span>Your wishlist</span>
+              </span>
+              <span class="pm-right">&rsaquo;</span>
+            </button>
+
+            <button type="button" class="profile-menu-row" id="pqRxBtn">
+              <span class="pm-left">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 12h6M12 9v6"/><rect x="3" y="3" width="18" height="18" rx="3"/></svg>
+                <span>Your prescriptions</span>
+              </span>
+              <span class="pm-right">&rsaquo;</span>
+            </button>
+          </div>
+
+          <!-- Orders List Section -->
+          <div id="ordersDrawer" class="profile-orders-box" hidden>
+            <div class="addr-section-title">Recent Orders</div>
+            <div id="profileOrdersList" class="profile-orders-list"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="store-data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

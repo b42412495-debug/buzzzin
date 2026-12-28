@@ -767,11 +767,24 @@ loginForm.addEventListener("submit", (e) => {
   renderProfile();
 });
 
+const logoutBreakOverlay = document.getElementById("logoutBreakOverlay");
+
 logoutBtn.addEventListener("click", () => {
   localStorage.removeItem("buzzzin_auth_v1");
   profileModal.hidden = true;
   loginPhoneInput.value = "";
-  loginPageOverlay.hidden = false;
+
+  // Trigger screen-break & "Bye!" animation
+  logoutBreakOverlay.classList.remove("fade-out");
+  logoutBreakOverlay.hidden = false;
+
+  setTimeout(() => {
+    logoutBreakOverlay.classList.add("fade-out");
+    loginPageOverlay.hidden = false;
+    setTimeout(() => {
+      logoutBreakOverlay.hidden = true;
+    }, 350);
+  }, 1450);
 });
 
 checkAuth();

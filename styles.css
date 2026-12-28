@@ -2085,3 +2085,135 @@ body,
   border-color: rgba(248, 113, 113, 0.35);
   color: #f87171;
 }
+
+/* Logout Screen-Break Animation */
+.logout-break-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 250;
+  background: linear-gradient(180deg, #bbf7d0 0%, #dcfce7 55%, #ffffff 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  transition: opacity 0.35s ease;
+}
+
+[data-theme="dark"] .logout-break-overlay {
+  background: linear-gradient(180deg, #064e3b 0%, #0f2922 55%, #0f172a 100%);
+}
+
+.logout-break-overlay[hidden] {
+  display: none;
+}
+
+.logout-break-overlay.fade-out {
+  opacity: 0;
+}
+
+.bye-center {
+  text-align: center;
+  z-index: 1;
+  animation: byePop 0.6s 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.bye-text {
+  font-size: 56px;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  color: var(--ink);
+  line-height: 1;
+}
+
+.bye-sub {
+  margin: 8px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--green);
+  letter-spacing: 0.04em;
+}
+
+[data-theme="dark"] .bye-sub {
+  color: #34d399;
+}
+
+.shard {
+  position: fixed;
+  width: 50vw;
+  height: 50dvh;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1.5px solid rgba(255, 255, 255, 0.22);
+  z-index: 2;
+  pointer-events: none;
+}
+
+.shard-tl {
+  top: 0;
+  left: 0;
+  clip-path: polygon(0 0, 100% 0, 86% 100%, 0 88%);
+  animation: shardTL 0.85s 0.05s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.shard-tr {
+  top: 0;
+  right: 0;
+  clip-path: polygon(0 0, 100% 0, 100% 92%, 14% 100%);
+  animation: shardTR 0.85s 0.05s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.shard-bl {
+  bottom: 0;
+  left: 0;
+  clip-path: polygon(0 12%, 90% 0, 100% 100%, 0 100%);
+  animation: shardBL 0.85s 0.08s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.shard-br {
+  bottom: 0;
+  right: 0;
+  clip-path: polygon(10% 0, 100% 8%, 100% 100%, 0 100%);
+  animation: shardBR 0.85s 0.08s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+@keyframes shardTL {
+  to {
+    transform: translate(-110%, -95%) rotate(-18deg);
+    opacity: 0;
+  }
+}
+
+@keyframes shardTR {
+  to {
+    transform: translate(110%, -95%) rotate(18deg);
+    opacity: 0;
+  }
+}
+
+@keyframes shardBL {
+  to {
+    transform: translate(-105%, 110%) rotate(-14deg);
+    opacity: 0;
+  }
+}
+
+@keyframes shardBR {
+  to {
+    transform: translate(105%, 110%) rotate(14deg);
+    opacity: 0;
+  }
+}
+
+@keyframes byePop {
+  0% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}

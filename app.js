@@ -729,6 +729,12 @@ appearanceToggleBtn.addEventListener("click", () => {
 applyTheme(currentTheme);
 
 // Phone Login Flow
+// Supabase Client (BuzzzIn)
+const SUPABASE_URL = "https://igmbjfawadhslqqyxewl.supabase.co";
+const SUPABASE_KEY = "sb_publishable_acr06Qz1aUepJC3q-Kun9w_KomC6Flr";
+const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+
+// Phone / Email OTP Login Flow
 const loginPageOverlay = document.getElementById("loginPageOverlay");
 const loginForm = document.getElementById("loginForm");
 const otpForm = document.getElementById("otpForm");
@@ -736,7 +742,6 @@ const passwordForm = document.getElementById("passwordForm");
 const loginEmailInput = document.getElementById("loginEmailInput");
 const loginError = document.getElementById("loginError");
 const otpEmailDisplay = document.getElementById("otpEmailDisplay");
-const demoOtpCode = document.getElementById("demoOtpCode");
 const loginOtpInput = document.getElementById("loginOtpInput");
 const otpError = document.getElementById("otpError");
 const otpBackBtn = document.getElementById("otpBackBtn");
@@ -749,13 +754,15 @@ const pwBackBtn = document.getElementById("pwBackBtn");
 const togglePwBtn = document.getElementById("togglePwBtn");
 const logoutBtn = document.getElementById("logoutBtn");
 let pendingEmail = "";
-let generatedOtp = "";
 let otpCountdown = null;
 
-function generateDemoOtp() {
-  generatedOtp = String(Math.floor(100000 + Math.random() * 900000));
-  demoOtpCode.textContent = generatedOtp;
-  startOtpTimer();
+async function sendSupabaseOtp(email) {
+  if (!sb) throw new Error("Supabase SDK not loaded");
+  const { error } = await sb.auth.signInWithOtp({
+    email,
+    options: { shouldCreateUser: true }
+  });
+  if (error) throw error;
 }
 
 function startOtpTimer() {
@@ -796,22 +803,38 @@ loginEmailInput.addEventListener("input", () => {
   loginError.hidden = true;
 });
 
-loginForm.addEventListener("submit", (e) => {
+loginForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   const email = loginEmailInput.value.trim();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    loginError.textContent = "Please enter a valid email address.";
     loginError.hidden = false;
     return;
   }
-  pendingEmail = email;
-  otpEmailDisplay.textContent = email;
-  pwPhoneDisplay.textContent = email;
-  generateDemoOtp();
-  loginOtpInput.value = "";
-  otpError.hidden = true;
-  loginForm.hidden = true;
-  otpForm.hidden = false;
-  loginOtpInput.focus();
+
+  const submitBtn = loginForm.querySelector("button[type='submit']");
+  submitBtn.disabled = true;
+  submitBtn.textContent = "Sending OTP...";
+  loginError.hidden = true;
+
+  try {
+    await sendSupabaseOtp(email);
+    pendingEmail = email;
+    otpEmailDisplay.textContent = email;
+    pwPhoneDisplay.textContent = email;
+    startOtpTimer();
+    loginOtpInput.value = "";
+    otpError.hidden = true;
+    loginForm.hidden = true;
+    otpForm.hidden = false;
+    loginOtpInput.focus();
+  } catch (err) {
+    loginError.textContent = err.message || "Could not send OTP. Try again.";
+    loginError.hidden = false;
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = "Send Email OTP";
+  }
 });
 
 loginOtpInput.addEventListener("input", () => {
@@ -826,21 +849,49 @@ otpBackBtn.addEventListener("click", () => {
   otpError.hidden = true;
 });
 
-resendOtpBtn.addEventListener("click", () => {
-  generateDemoOtp();
-  showToast("OTP resent (Demo)");
+resendOtpBtn.addEventListener("click", async () => {
+  try {
+    await sendSupabaseOtp(pendingEmail);
+    startOtpTimer();
+    showToast("OTP resent to your email");
+  } catch (err) {
+    otpError.textContent = err.message || "Failed to resend OTP.";
+    otpError.hidden = false;
+  }
 });
 
-otpForm.addEventListener("submit", (e) => {
+otpForm.addEventListener("submit", async (e) => {
   e.preventDefault();
-  if (loginOtpInput.value !== generatedOtp) {
+  const token = loginOtpInput.value.trim();
+  if (token.length !== 6) {
+    otpError.textContent = "Enter the 6-digit OTP from your email.";
     otpError.hidden = false;
     return;
   }
-  clearInterval(otpCountdown);
-  otpForm.hidden = true;
-  passwordForm.hidden = false;
-  loginPasswordInput.focus();
+
+  const verifyBtn = otpForm.querySelector("button[type='submit']");
+  verifyBtn.disabled = true;
+  verifyBtn.textContent = "Verifying...";
+  otpError.hidden = true;
+
+  try {
+    const { error } = await sb.auth.verifyOtp({
+      email: pendingEmail,
+      token,
+      type: "email"
+    });
+    if (error) throw error;
+    clearInterval(otpCountdown);
+    otpForm.hidden = true;
+    passwordForm.hidden = false;
+    loginPasswordInput.focus();
+  } catch (err) {
+    otpError.textContent = err.message || "Invalid or expired OTP.";
+    otpError.hidden = false;
+  } finally {
+    verifyBtn.disabled = false;
+    verifyBtn.textContent = "Verify & Continue";
+  }
 });
 
 pwBackBtn.addEventListener("click", () => {
@@ -859,12 +910,15 @@ loginPasswordInput.addEventListener("input", () => {
   pwError.hidden = true;
 });
 
-passwordForm.addEventListener("submit", (e) => {
+passwordForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   const pw = loginPasswordInput.value;
   if (pw.length < 8) {
     pwError.hidden = false;
     return;
+  }
+  if (sb) {
+    await sb.auth.updateUser({ password: pw }).catch(() => {});
   }
   localStorage.setItem("buzzzin_auth_email_v1", pendingEmail);
   userProfile.email = pendingEmail;
@@ -878,7 +932,10 @@ passwordForm.addEventListener("submit", (e) => {
 
 const logoutBreakOverlay = document.getElementById("logoutBreakOverlay");
 
-logoutBtn.addEventListener("click", () => {
+logoutBtn.addEventListener("click", async () => {
+  if (sb) {
+    await sb.auth.signOut().catch(() => {});
+  }
   localStorage.removeItem("buzzzin_auth_email_v1");
   profileModal.hidden = true;
   loginEmailInput.value = "";

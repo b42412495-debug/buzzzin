@@ -795,7 +795,7 @@ loginPasswordInput.addEventListener("input", () => {
 passwordForm.addEventListener("submit", (e) => {
   e.preventDefault();
   const pw = loginPasswordInput.value;
-  if (pw.length < 4) {
+  if (pw.length < 8) {
     pwError.hidden = false;
     return;
   }

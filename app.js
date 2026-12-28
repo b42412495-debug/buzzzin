@@ -581,6 +581,7 @@ placeOrderBtn.addEventListener("click", () => {
       time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
     });
     localStorage.setItem("buzzzin_orders_v1", JSON.stringify(orderHistory.slice(0, 10)));
+    saveOrderToSupabase(entries, total, note);
   }
 
   state.cart = {};
@@ -677,6 +678,7 @@ profileForm.addEventListener("submit", (e) => {
     phone: document.getElementById("profPhone").value.trim()
   };
   localStorage.setItem("buzzzin_profile_v1", JSON.stringify(userProfile));
+  syncProfileToSupabase();
   profileForm.hidden = true;
   renderProfile();
 });
@@ -733,6 +735,45 @@ applyTheme(currentTheme);
 const SUPABASE_URL = "https://igmbjfawadhslqqyxewl.supabase.co";
 const SUPABASE_KEY = "sb_publishable_acr06Qz1aUepJC3q-Kun9w_KomC6Flr";
 const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+
+async function syncProfileToSupabase() {
+  if (!sb) return;
+  try {
+    const { data: { user } } = await sb.auth.getUser();
+    if (!user) return;
+    await sb.from("profiles").upsert({
+      id: user.id,
+      email: userProfile.email || user.email,
+      full_name: userProfile.name,
+      phone: userProfile.phone,
+      default_address: state.location,
+      updated_at: new Date().toISOString()
+    });
+  } catch (_) {}
+}
+
+async function saveOrderToSupabase(entries, itemTotal, note) {
+  if (!sb) return;
+  try {
+    const { data: { user } } = await sb.auth.getUser();
+    if (!user) return;
+    const items = entries.map(([key, qty]) => {
+      const info = resolveCartItem(key);
+      return info ? { name: info.name, price: info.price, qty } : null;
+    }).filter(Boolean);
+    await sb.from("orders").insert({
+      user_id: user.id,
+      items,
+      item_total: itemTotal,
+      delivery_fee: DELIVERY_FEE,
+      platform_fee: PLATFORM_FEE,
+      grand_total: itemTotal + DELIVERY_FEE + PLATFORM_FEE,
+      delivery_address: state.location,
+      delivery_note: note,
+      status: "Placed"
+    });
+  } catch (_) {}
+}
 
 // Phone / Email OTP Login Flow
 const loginPageOverlay = document.getElementById("loginPageOverlay");

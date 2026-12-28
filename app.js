@@ -731,9 +731,17 @@ applyTheme(currentTheme);
 // Phone Login Flow
 const loginPageOverlay = document.getElementById("loginPageOverlay");
 const loginForm = document.getElementById("loginForm");
+const otpForm = document.getElementById("otpForm");
 const passwordForm = document.getElementById("passwordForm");
 const loginPhoneInput = document.getElementById("loginPhoneInput");
 const loginError = document.getElementById("loginError");
+const otpPhoneDisplay = document.getElementById("otpPhoneDisplay");
+const demoOtpCode = document.getElementById("demoOtpCode");
+const loginOtpInput = document.getElementById("loginOtpInput");
+const otpError = document.getElementById("otpError");
+const otpBackBtn = document.getElementById("otpBackBtn");
+const otpTimerText = document.getElementById("otpTimerText");
+const resendOtpBtn = document.getElementById("resendOtpBtn");
 const pwPhoneDisplay = document.getElementById("pwPhoneDisplay");
 const loginPasswordInput = document.getElementById("loginPasswordInput");
 const pwError = document.getElementById("pwError");
@@ -741,11 +749,38 @@ const pwBackBtn = document.getElementById("pwBackBtn");
 const togglePwBtn = document.getElementById("togglePwBtn");
 const logoutBtn = document.getElementById("logoutBtn");
 let pendingPhone = "";
+let generatedOtp = "";
+let otpCountdown = null;
+
+function generateDemoOtp() {
+  generatedOtp = String(Math.floor(100000 + Math.random() * 900000));
+  demoOtpCode.textContent = generatedOtp;
+  startOtpTimer();
+}
+
+function startOtpTimer() {
+  clearInterval(otpCountdown);
+  let sec = 30;
+  otpTimerText.hidden = false;
+  resendOtpBtn.hidden = true;
+  otpTimerText.textContent = `Resend OTP in ${sec}s`;
+  otpCountdown = setInterval(() => {
+    sec -= 1;
+    if (sec <= 0) {
+      clearInterval(otpCountdown);
+      otpTimerText.hidden = true;
+      resendOtpBtn.hidden = false;
+    } else {
+      otpTimerText.textContent = `Resend OTP in ${sec}s`;
+    }
+  }, 1000);
+}
 
 function checkAuth() {
   const phone = localStorage.getItem("buzzzin_auth_v1");
   if (!phone) {
     loginForm.hidden = false;
+    otpForm.hidden = true;
     passwordForm.hidden = true;
     loginPageOverlay.hidden = false;
   } else {
@@ -770,15 +805,48 @@ loginForm.addEventListener("submit", (e) => {
     return;
   }
   pendingPhone = digits;
+  otpPhoneDisplay.textContent = `+91 ${digits}`;
   pwPhoneDisplay.textContent = `+91 ${digits}`;
+  generateDemoOtp();
+  loginOtpInput.value = "";
+  otpError.hidden = true;
   loginForm.hidden = true;
+  otpForm.hidden = false;
+  loginOtpInput.focus();
+});
+
+loginOtpInput.addEventListener("input", () => {
+  loginOtpInput.value = loginOtpInput.value.replace(/\D/g, "").slice(0, 6);
+  otpError.hidden = true;
+});
+
+otpBackBtn.addEventListener("click", () => {
+  clearInterval(otpCountdown);
+  otpForm.hidden = true;
+  loginForm.hidden = false;
+  otpError.hidden = true;
+});
+
+resendOtpBtn.addEventListener("click", () => {
+  generateDemoOtp();
+  showToast("OTP resent (Demo)");
+});
+
+otpForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (loginOtpInput.value !== generatedOtp) {
+    otpError.hidden = false;
+    return;
+  }
+  clearInterval(otpCountdown);
+  otpForm.hidden = true;
   passwordForm.hidden = false;
   loginPasswordInput.focus();
 });
 
 pwBackBtn.addEventListener("click", () => {
   passwordForm.hidden = true;
-  loginForm.hidden = false;
+  otpForm.hidden = false;
   pwError.hidden = true;
 });
 

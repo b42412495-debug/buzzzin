@@ -67,7 +67,42 @@
           />
         </div>
         <p class="login-error" id="loginError" hidden>Please enter a valid 10-digit mobile number.</p>
-        <button type="submit" class="login-submit-btn">Continue</button>
+        <button type="submit" class="login-submit-btn">Send OTP</button>
+      </form>
+
+      <form id="otpForm" class="login-form" hidden>
+        <div class="pw-step-head">
+          <button type="button" id="otpBackBtn" class="pw-back-btn" aria-label="Change number">&larr;</button>
+          <div>
+            <h2>Verify OTP</h2>
+            <span class="pw-phone-badge" id="otpPhoneDisplay">+91</span>
+          </div>
+        </div>
+
+        <div class="demo-otp-banner" id="demoOtpBanner">
+          <span>Demo WhatsApp OTP:</span>
+          <strong id="demoOtpCode">123456</strong>
+        </div>
+
+        <div class="phone-input-group">
+          <input
+            type="tel"
+            id="loginOtpInput"
+            class="phone-input otp-input-center"
+            placeholder="Enter 6-digit OTP"
+            inputmode="numeric"
+            maxlength="6"
+            required
+          />
+        </div>
+
+        <div class="otp-resend-row">
+          <span id="otpTimerText">Resend OTP in 30s</span>
+          <button type="button" id="resendOtpBtn" class="pw-eye-btn" hidden>Resend OTP</button>
+        </div>
+
+        <p class="login-error" id="otpError" hidden>Invalid OTP. Please check and try again.</p>
+        <button type="submit" class="login-submit-btn">Verify &amp; Continue</button>
       </form>
 
       <form id="passwordForm" class="login-form" hidden>

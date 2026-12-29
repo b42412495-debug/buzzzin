@@ -1148,6 +1148,7 @@ passwordForm.addEventListener("submit", async (e) => {
   localStorage.setItem("buzzzin_auth_email_v1", pendingEmail);
   userProfile.email = pendingEmail;
   localStorage.setItem("buzzzin_profile_v1", JSON.stringify(userProfile));
+  syncProfileToSupabase();
   loginPasswordInput.value = "";
   passwordForm.hidden = true;
   loginForm.hidden = false;

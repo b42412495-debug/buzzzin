@@ -951,10 +951,6 @@ document.getElementById("pqHelpBtn").addEventListener("click", () => {
   showToast("Campus Support", "Available 7 AM – 9 PM");
 });
 
-document.getElementById("pqWishlistBtn").addEventListener("click", () => {
-  showToast("Your wishlist is empty");
-});
-
 document.getElementById("pqRxBtn").addEventListener("click", () => {
   showToast("No prescriptions uploaded");
 });

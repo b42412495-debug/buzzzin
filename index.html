@@ -56,7 +56,8 @@
     </div>
 
     <div class="login-screen-inner">
-      <div class="login-hero">
+      <!-- Landing Hero (shown on landing mode) -->
+      <div class="login-hero" id="loginHero">
         <img src="assets/logo.svg" alt="BuzzzIn" width="72" height="72" class="login-logo" />
         <h1>Buzzz<span>In</span></h1>
         <p class="login-sub">Campus Delivery &middot; 7 AM – 9 PM</p>
@@ -69,19 +70,35 @@
         <p class="login-terms">By continuing, you agree to BuzzzIn's Terms &amp; Privacy Policy.</p>
       </div>
 
-      <!-- Auth Form Panel (revealed on Login / Sign Up tap) -->
-      <div class="login-card" id="authFormCard" hidden>
-        <div class="auth-card-top">
-          <button type="button" id="authLandingBackBtn" class="pw-back-btn" aria-label="Back">&larr;</button>
-          <div class="auth-mode-switch" id="authModeSwitch">
-            <button type="button" class="auth-mode-btn" data-auth-mode="login">Login</button>
-            <button type="button" class="auth-mode-btn active" data-auth-mode="signup">Sign Up</button>
+      <!-- Full-Screen Auth Flow (Login / Create an Account directly on gradient) -->
+      <div class="auth-flow-wrap" id="authFormCard" hidden>
+        <div class="auth-top-bar">
+          <button type="button" id="authLandingBackBtn" class="auth-circle-back" aria-label="Back">&larr;</button>
+          <span class="auth-top-title" id="authTopTitle" hidden>Create an Account</span>
+        </div>
+
+        <!-- Login Header (Welcome Back) -->
+        <div class="auth-flow-head" id="loginFlowHead" hidden>
+          <div class="auth-icon-badge">
+            <img src="assets/logo.svg" alt="BuzzzIn" width="38" height="38" />
+          </div>
+          <h2>Welcome Back</h2>
+          <p>Sign in to continue to your account</p>
+        </div>
+
+        <!-- Sign Up Header (Avatar Badge) -->
+        <div class="auth-flow-head" id="signupFlowHead">
+          <div class="auth-avatar-badge">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+            </svg>
           </div>
         </div>
 
         <!-- Existing User: Email + Password Login -->
         <form id="existingLoginForm" class="login-form" hidden>
-          <div class="phone-input-group">
+          <div class="pill-input-group">
+            <svg class="pill-input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
             <input
               type="email"
               id="existingEmailInput"
@@ -91,7 +108,8 @@
               required
             />
           </div>
-          <div class="phone-input-group">
+          <div class="pill-input-group">
+            <svg class="pill-input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
             <input
               type="password"
               id="existingPasswordInput"
@@ -102,12 +120,27 @@
             />
             <button type="button" id="toggleExistingPwBtn" class="pw-eye-btn">Show</button>
           </div>
+          <div class="auth-forgot-row">
+            <button type="button" id="forgotPwBtn" class="auth-link-btn">Forgot password?</button>
+          </div>
           <p class="login-error" id="existingLoginError" hidden>Invalid email or password.</p>
-          <button type="submit" class="login-submit-btn">Login to BuzzzIn</button>
+          <button type="submit" class="auth-pill-btn primary">Login</button>
         </form>
 
+        <!-- Sign Up Step 1: Full Name + Email + OTP -->
         <form id="loginForm" class="login-form">
-          <div class="phone-input-group">
+          <div class="pill-input-group">
+            <svg class="pill-input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <input
+              type="text"
+              id="signupNameInput"
+              class="phone-input"
+              placeholder="Enter your full name"
+              autocomplete="name"
+            />
+          </div>
+          <div class="pill-input-group">
+            <svg class="pill-input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
             <input
               type="email"
               id="loginEmailInput"
@@ -117,8 +150,12 @@
               required
             />
           </div>
+          <label class="auth-agree-row">
+            <input type="checkbox" id="signupAgreeCheck" checked required />
+            <span>I agree with <strong>terms and conditions</strong> and <strong>privacy policy</strong></span>
+          </label>
           <p class="login-error" id="loginError" hidden>Please enter a valid email address.</p>
-          <button type="submit" class="login-submit-btn">Send Email OTP</button>
+          <button type="submit" class="auth-pill-btn primary">Sign Up</button>
         </form>
 
         <form id="otpForm" class="login-form" hidden>
@@ -135,7 +172,7 @@
             <strong id="demoOtpCode" hidden></strong>
           </div>
 
-          <div class="phone-input-group">
+          <div class="pill-input-group">
             <input
               type="tel"
               id="loginOtpInput"
@@ -153,7 +190,7 @@
           </div>
 
           <p class="login-error" id="otpError" hidden>Invalid OTP. Please check and try again.</p>
-          <button type="submit" class="login-submit-btn">Verify &amp; Continue</button>
+          <button type="submit" class="auth-pill-btn primary">Verify &amp; Continue</button>
         </form>
 
         <form id="passwordForm" class="login-form" hidden>
@@ -165,7 +202,7 @@
             </div>
           </div>
 
-          <div class="phone-input-group">
+          <div class="pill-input-group">
             <span class="phone-prefix">+91</span>
             <input
               type="tel"
@@ -178,7 +215,7 @@
             />
           </div>
 
-          <div class="phone-input-group">
+          <div class="pill-input-group">
             <input
               type="password"
               id="loginPasswordInput"
@@ -192,10 +229,13 @@
 
           <p class="login-joke">Pro tip: Don't keep your GF's DOB as your password — it's an old trend 😉</p>
           <p class="login-error" id="pwError" hidden>Password must be at least 8 characters.</p>
-          <button type="submit" class="login-submit-btn">Log in to BuzzzIn</button>
+          <button type="submit" class="auth-pill-btn primary">Complete Sign Up</button>
         </form>
 
-        <p class="login-terms">By continuing, you agree to BuzzzIn's Terms &amp; Privacy Policy.</p>
+        <div class="auth-bottom-switch" id="authBottomSwitch">
+          <span id="authBottomQuestion">Don't have an account?</span>
+          <button type="button" id="authBottomSwitchBtn" class="auth-link-btn strong">Sign up</button>
+        </div>
       </div>
     </div>
   </div>

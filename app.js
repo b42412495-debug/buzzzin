@@ -1110,50 +1110,73 @@ function startOtpTimer() {
   }, 1000);
 }
 
+const loginHero = document.getElementById("loginHero");
 const authLandingActions = document.getElementById("authLandingActions");
 const authFormCard = document.getElementById("authFormCard");
 const openLoginViewBtn = document.getElementById("openLoginViewBtn");
 const openSignupViewBtn = document.getElementById("openSignupViewBtn");
 const authLandingBackBtn = document.getElementById("authLandingBackBtn");
-const authModeSwitch = document.getElementById("authModeSwitch");
+const authTopTitle = document.getElementById("authTopTitle");
+const loginFlowHead = document.getElementById("loginFlowHead");
+const signupFlowHead = document.getElementById("signupFlowHead");
+const authBottomQuestion = document.getElementById("authBottomQuestion");
+const authBottomSwitchBtn = document.getElementById("authBottomSwitchBtn");
+const signupNameInput = document.getElementById("signupNameInput");
+const forgotPwBtn = document.getElementById("forgotPwBtn");
 const existingLoginForm = document.getElementById("existingLoginForm");
 const existingEmailInput = document.getElementById("existingEmailInput");
 const existingPasswordInput = document.getElementById("existingPasswordInput");
 const existingLoginError = document.getElementById("existingLoginError");
 const toggleExistingPwBtn = document.getElementById("toggleExistingPwBtn");
 
+let currentAuthMode = "landing";
+
 function setAuthMode(mode) {
+  currentAuthMode = mode;
   if (mode === "landing") {
+    loginHero.hidden = false;
     authLandingActions.hidden = false;
     authFormCard.hidden = true;
     otpForm.hidden = true;
     passwordForm.hidden = true;
     return;
   }
+  loginHero.hidden = true;
   authLandingActions.hidden = true;
   authFormCard.hidden = false;
-  authModeSwitch.querySelectorAll(".auth-mode-btn").forEach((b) => {
-    b.classList.toggle("active", b.dataset.authMode === mode);
-  });
   otpForm.hidden = true;
   passwordForm.hidden = true;
+
   if (mode === "login") {
+    authTopTitle.hidden = true;
+    loginFlowHead.hidden = false;
+    signupFlowHead.hidden = true;
     loginForm.hidden = true;
     existingLoginForm.hidden = false;
+    authBottomQuestion.textContent = "Don't have an account?";
+    authBottomSwitchBtn.textContent = "Sign up";
   } else {
+    authTopTitle.hidden = false;
+    loginFlowHead.hidden = true;
+    signupFlowHead.hidden = false;
     existingLoginForm.hidden = true;
     loginForm.hidden = false;
+    authBottomQuestion.textContent = "Already have an account?";
+    authBottomSwitchBtn.textContent = "Login";
   }
 }
 
 openLoginViewBtn.addEventListener("click", () => setAuthMode("login"));
 openSignupViewBtn.addEventListener("click", () => setAuthMode("signup"));
 authLandingBackBtn.addEventListener("click", () => setAuthMode("landing"));
-
-authModeSwitch.addEventListener("click", (e) => {
-  const btn = e.target.closest(".auth-mode-btn");
-  if (!btn) return;
-  setAuthMode(btn.dataset.authMode);
+authBottomSwitchBtn.addEventListener("click", () => {
+  setAuthMode(currentAuthMode === "login" ? "signup" : "login");
+});
+forgotPwBtn.addEventListener("click", () => {
+  const email = existingEmailInput.value.trim();
+  if (email) loginEmailInput.value = email;
+  setAuthMode("signup");
+  showToast("Verify via Email OTP to set a new password");
 });
 
 toggleExistingPwBtn.addEventListener("click", () => {
@@ -1231,6 +1254,11 @@ loginForm.addEventListener("submit", async (e) => {
   loginError.hidden = true;
 
   try {
+    const fullName = signupNameInput ? signupNameInput.value.trim() : "";
+    if (fullName) {
+      userProfile.name = fullName;
+      localStorage.setItem("buzzzin_profile_v1", JSON.stringify(userProfile));
+    }
     await sendSupabaseOtp(email);
     pendingEmail = email;
     otpEmailDisplay.textContent = email;

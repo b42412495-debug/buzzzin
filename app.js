@@ -803,7 +803,7 @@ let otpCountdown = null;
 async function sendSupabaseOtp(email) {
   fallbackOtp = "";
   demoOtpCode.hidden = true;
-  otpBannerText.textContent = "Check your email inbox (or spam) for the 6-digit OTP code.";
+  otpBannerText.textContent = "Check your email inbox (or spam) for the OTP code.";
 
   if (!sb) throw new Error("Supabase SDK not loaded");
   const { error } = await sb.auth.signInWithOtp({
@@ -897,7 +897,7 @@ loginForm.addEventListener("submit", async (e) => {
 });
 
 loginOtpInput.addEventListener("input", () => {
-  loginOtpInput.value = loginOtpInput.value.replace(/\D/g, "").slice(0, 6);
+  loginOtpInput.value = loginOtpInput.value.replace(/\D/g, "").slice(0, 8);
   otpError.hidden = true;
 });
 
@@ -922,8 +922,8 @@ resendOtpBtn.addEventListener("click", async () => {
 otpForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   const token = loginOtpInput.value.trim();
-  if (token.length !== 6) {
-    otpError.textContent = "Enter the 6-digit OTP from your email.";
+  if (token.length < 6 || token.length > 8) {
+    otpError.textContent = "Enter the 6–8 digit OTP from your email.";
     otpError.hidden = false;
     return;
   }

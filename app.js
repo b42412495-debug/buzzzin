@@ -1110,6 +1110,11 @@ function startOtpTimer() {
   }, 1000);
 }
 
+const authLandingActions = document.getElementById("authLandingActions");
+const authFormCard = document.getElementById("authFormCard");
+const openLoginViewBtn = document.getElementById("openLoginViewBtn");
+const openSignupViewBtn = document.getElementById("openSignupViewBtn");
+const authLandingBackBtn = document.getElementById("authLandingBackBtn");
 const authModeSwitch = document.getElementById("authModeSwitch");
 const existingLoginForm = document.getElementById("existingLoginForm");
 const existingEmailInput = document.getElementById("existingEmailInput");
@@ -1118,6 +1123,15 @@ const existingLoginError = document.getElementById("existingLoginError");
 const toggleExistingPwBtn = document.getElementById("toggleExistingPwBtn");
 
 function setAuthMode(mode) {
+  if (mode === "landing") {
+    authLandingActions.hidden = false;
+    authFormCard.hidden = true;
+    otpForm.hidden = true;
+    passwordForm.hidden = true;
+    return;
+  }
+  authLandingActions.hidden = true;
+  authFormCard.hidden = false;
   authModeSwitch.querySelectorAll(".auth-mode-btn").forEach((b) => {
     b.classList.toggle("active", b.dataset.authMode === mode);
   });
@@ -1131,6 +1145,10 @@ function setAuthMode(mode) {
     loginForm.hidden = false;
   }
 }
+
+openLoginViewBtn.addEventListener("click", () => setAuthMode("login"));
+openSignupViewBtn.addEventListener("click", () => setAuthMode("signup"));
+authLandingBackBtn.addEventListener("click", () => setAuthMode("landing"));
 
 authModeSwitch.addEventListener("click", (e) => {
   const btn = e.target.closest(".auth-mode-btn");
@@ -1183,7 +1201,7 @@ existingLoginForm.addEventListener("submit", async (e) => {
 function checkAuth() {
   const email = localStorage.getItem("buzzzin_auth_email_v1");
   if (!email) {
-    setAuthMode("signup");
+    setAuthMode("landing");
     loginPageOverlay.hidden = false;
   } else {
     loginPageOverlay.hidden = true;
@@ -1362,7 +1380,7 @@ logoutBtn.addEventListener("click", async () => {
 
   setTimeout(() => {
     logoutBreakOverlay.classList.add("fade-out");
-    setAuthMode("signup");
+    setAuthMode("landing");
     loginPageOverlay.hidden = false;
     setTimeout(() => {
       logoutBreakOverlay.hidden = true;

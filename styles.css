@@ -219,63 +219,91 @@ body {
 }
 
 .live-order-banner {
-  padding: 12px 14px;
+  width: 100%;
+  padding: 13px 16px;
   border-radius: 14px;
   background: var(--surface);
   border: 1.5px solid rgba(12, 131, 31, 0.35);
   box-shadow: 0 6px 18px rgba(12, 131, 31, 0.1);
-  display: grid;
-  gap: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
 }
 
 .live-order-banner[hidden] {
   display: none;
 }
 
-.live-order-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-}
-
 .live-order-status {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  font-size: 13px;
+  gap: 8px;
+  font-size: 14px;
   font-weight: 800;
   color: var(--green);
 }
 
 .live-pulse-dot {
-  width: 8px;
-  height: 8px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
   background: var(--green);
   box-shadow: 0 0 0 4px rgba(12, 131, 31, 0.18);
 }
 
-.live-order-otp-badge {
-  font-size: 12px;
-  font-weight: 800;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--green-soft);
-  color: var(--green);
-  letter-spacing: 0.08em;
-}
-
-.live-order-items {
-  font-size: 12.5px;
-  color: var(--text);
-  font-weight: 600;
-  line-height: 1.4;
-}
-
-.live-order-meta {
-  font-size: 11.5px;
+.live-order-arrow {
+  font-size: 20px;
+  font-weight: 700;
   color: var(--text-muted);
+  line-height: 1;
+}
+
+.track-order-body {
+  display: grid;
+  gap: 14px;
+}
+
+.track-order-map {
+  width: 100%;
+  height: 260px;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+  z-index: 1;
+}
+
+.track-order-details {
+  display: grid;
+  gap: 12px;
+}
+
+.track-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px;
+  display: grid;
+  gap: 6px;
+}
+
+.track-card-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.track-otp-val {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  color: var(--green);
 }
 
 /* Zepto-inspired Midnight Campus Banner */

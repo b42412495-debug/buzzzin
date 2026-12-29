@@ -1467,7 +1467,89 @@ async function syncCatalogFromSupabase() {
 syncCatalogFromSupabase();
 
 const liveOrderBanner = document.getElementById("liveOrderBanner");
+const trackOrderPageOverlay = document.getElementById("trackOrderPageOverlay");
+const closeTrackOrderPage = document.getElementById("closeTrackOrderPage");
+const trackOrderTitle = document.getElementById("trackOrderTitle");
+const trackOrderSub = document.getElementById("trackOrderSub");
+const trackOrderDetails = document.getElementById("trackOrderDetails");
+
+let currentActiveOrder = null;
 let liveOrderPollTimer = null;
+let trackMap = null;
+let trackRiderMarker = null;
+
+function renderTrackOrderMap(order) {
+  const mapEl = document.getElementById("trackOrderMap");
+  if (!mapEl || typeof L === "undefined") return;
+
+  const hasRiderGps = Number.isFinite(order.rider_lat) && Number.isFinite(order.rider_lng);
+  const lat = hasRiderGps ? order.rider_lat : 12.9716;
+  const lng = hasRiderGps ? order.rider_lng : 77.5946;
+
+  if (!trackMap) {
+    trackMap = L.map(mapEl, { zoomControl: false }).setView([lat, lng], 16);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OpenStreetMap"
+    }).addTo(trackMap);
+    trackRiderMarker = L.marker([lat, lng]).addTo(trackMap);
+  } else {
+    trackRiderMarker.setLatLng([lat, lng]);
+    trackMap.setView([lat, lng], 16);
+  }
+
+  trackRiderMarker
+    .bindPopup(hasRiderGps ? "Delivery partner is here" : "Waiting for rider live GPS")
+    .openPopup();
+
+  setTimeout(() => {
+    if (trackMap) trackMap.invalidateSize();
+  }, 180);
+}
+
+function renderTrackOrderPage() {
+  if (!currentActiveOrder) return;
+  const o = currentActiveOrder;
+  trackOrderTitle.textContent = `Order #${o.id}`;
+  trackOrderSub.textContent =
+    o.status === "Out for Delivery"
+      ? "Rider is on the way"
+      : o.status === "Preparing"
+      ? "Packing your order"
+      : "Order placed · Waiting for rider";
+
+  trackOrderDetails.innerHTML = `
+    ${
+      o.otp
+        ? `<div class="track-card">
+            <span class="track-card-title">4-Digit Delivery OTP</span>
+            <div class="track-otp-val">${o.otp}</div>
+            <div class="live-order-meta">Share this OTP with your delivery partner at handover.</div>
+          </div>`
+        : ""
+    }
+    <div class="track-card">
+      <span class="track-card-title">Items Ordered</span>
+      <div class="order-history-items">${o.items}</div>
+      <div class="order-history-meta">${o.location || "Campus"} &middot; <strong>COD Total: ₹${o.total}</strong></div>
+    </div>
+  `;
+
+  renderTrackOrderMap(o);
+}
+
+if (liveOrderBanner) {
+  liveOrderBanner.addEventListener("click", () => {
+    if (!currentActiveOrder) return;
+    trackOrderPageOverlay.hidden = false;
+    renderTrackOrderPage();
+  });
+}
+
+if (closeTrackOrderPage) {
+  closeTrackOrderPage.addEventListener("click", () => {
+    trackOrderPageOverlay.hidden = true;
+  });
+}
 
 async function refreshLiveOrderBanner() {
   if (!liveOrderBanner) return;
@@ -1479,7 +1561,7 @@ async function refreshLiveOrderBanner() {
       if (user) {
         const { data } = await sb
           .from("orders")
-          .select("id, items, grand_total, delivery_address, status, delivery_otp, created_at")
+          .select("id, items, grand_total, delivery_address, status, delivery_otp, rider_lat, rider_lng, created_at")
           .neq("status", "Delivered")
           .order("created_at", { ascending: false })
           .limit(1);
@@ -1491,10 +1573,11 @@ async function refreshLiveOrderBanner() {
             total: o.grand_total,
             location: o.delivery_address,
             status: o.status || "Placed",
-            otp: o.delivery_otp || ""
+            otp: o.delivery_otp || "",
+            rider_lat: o.rider_lat,
+            rider_lng: o.rider_lng
           };
         } else {
-          // All cloud orders delivered -> clear any pending local banner
           orderHistory = orderHistory.map((o) => (o.status !== "Delivered" ? { ...o, status: "Delivered" } : o));
           localStorage.setItem("buzzzin_orders_v1", JSON.stringify(orderHistory));
         }
@@ -1505,35 +1588,33 @@ async function refreshLiveOrderBanner() {
   if (!activeOrder && !sb) {
     activeOrder = orderHistory.find((o) => o.status && o.status !== "Delivered") || null;
   } else if (!activeOrder) {
-    // Fallback for dev mode without active Supabase session
     const hasSession = sb ? Boolean((await sb.auth.getSession()).data?.session) : false;
     if (!hasSession) {
       activeOrder = orderHistory.find((o) => o.status && o.status !== "Delivered") || null;
     }
   }
 
+  currentActiveOrder = activeOrder;
+
   if (!activeOrder) {
     liveOrderBanner.hidden = true;
     liveOrderBanner.innerHTML = "";
+    if (trackOrderPageOverlay && !trackOrderPageOverlay.hidden) {
+      trackOrderPageOverlay.hidden = true;
+      showToast("Order delivered!");
+    }
     return;
   }
 
-  const statusText =
-    activeOrder.status === "Out for Delivery"
-      ? "Rider is on the way!"
-      : activeOrder.status === "Preparing"
-      ? "Packing your order"
-      : "Order Placed · Waiting for rider";
-
   liveOrderBanner.innerHTML = `
-    <div class="live-order-top">
-      <span class="live-order-status"><span class="live-pulse-dot"></span>${statusText}</span>
-      ${activeOrder.otp ? `<span class="live-order-otp-badge">OTP: ${activeOrder.otp}</span>` : ""}
-    </div>
-    <div class="live-order-items">Order #${activeOrder.id} &middot; ${activeOrder.items}</div>
-    <div class="live-order-meta">${activeOrder.location || "Campus"} &middot; COD ₹${activeOrder.total} &middot; Share OTP with rider</div>
+    <span class="live-order-status"><span class="live-pulse-dot"></span>Order on the way</span>
+    <span class="live-order-arrow">&rsaquo;</span>
   `;
   liveOrderBanner.hidden = false;
+
+  if (trackOrderPageOverlay && !trackOrderPageOverlay.hidden) {
+    renderTrackOrderPage();
+  }
 }
 
 if (sb) {

@@ -36,6 +36,32 @@ let popupOrderIdValue = null;
 let realtimeChannel = null;
 let pollTimer = null;
 let wakeLock = null;
+let geoWatchId = null;
+let lastGeoPushAt = 0;
+
+function startRiderGpsSharing() {
+  if (!("geolocation" in navigator) || geoWatchId !== null) return;
+  geoWatchId = navigator.geolocation.watchPosition(
+    async (pos) => {
+      const now = Date.now();
+      if (now - lastGeoPushAt < 5000 || !riderSb || !currentUserId) return;
+      const activeIds = ordersCache
+        .filter((o) => o.status === "Out for Delivery" && o.rider_id === currentUserId)
+        .map((o) => o.id);
+      if (activeIds.length === 0) return;
+      lastGeoPushAt = now;
+      await riderSb
+        .from("orders")
+        .update({
+          rider_lat: pos.coords.latitude,
+          rider_lng: pos.coords.longitude
+        })
+        .in("id", activeIds);
+    },
+    () => {},
+    { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 }
+  );
+}
 
 function showRiderToast(msg) {
   riderToast.textContent = msg;
@@ -295,6 +321,7 @@ async function checkRiderSession() {
     }
     await fetchOrders(false);
     startLiveListener();
+    startRiderGpsSharing();
   }
 }
 

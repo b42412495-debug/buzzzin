@@ -1441,6 +1441,30 @@ logoutBtn.addEventListener("click", async () => {
 
 checkAuth();
 
+async function syncCatalogFromSupabase() {
+  if (!sb) return;
+  try {
+    const [{ data: cats }, { data: prods }] = await Promise.all([
+      sb.from("categories").select("id, name, emoji, bg").order("sort_order", { ascending: true }),
+      sb.from("products").select("id, name, unit, price, category, image, eta, trending, in_stock, variants")
+    ]);
+    if (cats && cats.length > 0) {
+      CATEGORIES = cats;
+      saveCategories(cats);
+    }
+    if (prods && prods.length > 0) {
+      PRODUCTS = prods.filter((p) => p.in_stock !== false);
+      saveProducts(prods);
+    }
+    if ((cats && cats.length > 0) || (prods && prods.length > 0)) {
+      renderAll();
+      updateCartUI();
+    }
+  } catch (_) {}
+}
+
+syncCatalogFromSupabase();
+
 // Dismiss writing-animation splash loader
 const splashLoader = document.getElementById("splashLoader");
 if (splashLoader) {

@@ -28,12 +28,14 @@ const popupAcceptBtn = document.getElementById("popupAcceptBtn");
 const riderToast = document.getElementById("riderToast");
 
 let currentTab = "new";
+let currentUserId = null;
 let ordersCache = [];
 let seenOrderIds = new Set();
 let initialLoadDone = false;
 let popupOrderIdValue = null;
 let realtimeChannel = null;
 let pollTimer = null;
+let wakeLock = null;
 
 function showRiderToast(msg) {
   riderToast.textContent = msg;
@@ -76,13 +78,21 @@ function showNewOrderPopup(order) {
   popupItems.textContent = (order.items || []).map((i) => `${i.name} x${i.qty}`).join(", ");
   newOrderPopup.hidden = false;
   playAlertChime();
+
+  if ("Notification" in window && Notification.permission === "granted") {
+    try {
+      new Notification(`New BuzzzIn Order #${order.id.slice(0, 6).toUpperCase()}`, {
+        body: `COD ₹${order.grand_total} · ${order.delivery_address || "Campus"}`
+      });
+    } catch (_) {}
+  }
 }
 
 async function fetchOrders(triggerPopupForNew = true) {
   if (!riderSb) return;
   const { data: orders, error } = await riderSb
     .from("orders")
-    .select("id, user_id, items, grand_total, delivery_address, delivery_note, delivery_otp, status, created_at")
+    .select("id, user_id, rider_id, items, grand_total, delivery_address, delivery_note, delivery_otp, status, created_at")
     .order("created_at", { ascending: false })
     .limit(60);
 
@@ -121,8 +131,10 @@ async function fetchOrders(triggerPopupForNew = true) {
 
 function renderRiderOrders() {
   const newOrders = ordersCache.filter((o) => o.status === "Placed");
-  const activeOrders = ordersCache.filter((o) => o.status === "Out for Delivery" || o.status === "Preparing");
-  const doneOrders = ordersCache.filter((o) => o.status === "Delivered");
+  const activeOrders = ordersCache.filter(
+    (o) => (o.status === "Out for Delivery" || o.status === "Preparing") && (!o.rider_id || o.rider_id === currentUserId)
+  );
+  const doneOrders = ordersCache.filter((o) => o.status === "Delivered" && (!o.rider_id || o.rider_id === currentUserId));
 
   newCountBadge.textContent = newOrders.length;
   activeCountBadge.textContent = activeOrders.length;
@@ -187,14 +199,26 @@ function renderRiderOrders() {
 }
 
 async function acceptOrder(orderId) {
-  if (!riderSb || !orderId) return;
-  const { error } = await riderSb
+  if (!riderSb || !orderId || !currentUserId) return;
+  const { data, error } = await riderSb
     .from("orders")
-    .update({ status: "Out for Delivery" })
-    .eq("id", orderId);
+    .update({
+      status: "Out for Delivery",
+      rider_id: currentUserId,
+      accepted_at: new Date().toISOString()
+    })
+    .eq("id", orderId)
+    .is("rider_id", null)
+    .select("id");
 
   if (error) {
     showRiderToast(error.message);
+    return;
+  }
+  if (!data || data.length === 0) {
+    newOrderPopup.hidden = true;
+    showRiderToast("Order already accepted by another rider");
+    await fetchOrders(false);
     return;
   }
 
@@ -220,7 +244,7 @@ async function completeOrderWithOtp(orderId) {
 
   const { error } = await riderSb
     .from("orders")
-    .update({ status: "Delivered" })
+    .update({ status: "Delivered", delivered_at: new Date().toISOString() })
     .eq("id", orderId);
 
   if (error) {
@@ -254,6 +278,7 @@ async function checkRiderSession() {
   const { data: { session } } = await riderSb.auth.getSession();
   const role = session?.user?.app_metadata?.role;
   const allowed = role === "admin" || role === "rider";
+  currentUserId = allowed ? session.user.id : null;
 
   riderAuthSection.hidden = allowed;
   riderWorkspace.hidden = !allowed;
@@ -262,6 +287,12 @@ async function checkRiderSession() {
   riderStatusText.textContent = allowed ? "Online · Listening for new orders" : "Offline";
 
   if (allowed) {
+    if ("Notification" in window && Notification.permission === "default") {
+      Notification.requestPermission().catch(() => {});
+    }
+    if ("wakeLock" in navigator && !wakeLock) {
+      navigator.wakeLock.request("screen").then((wl) => { wakeLock = wl; }).catch(() => {});
+    }
     await fetchOrders(false);
     startLiveListener();
   }

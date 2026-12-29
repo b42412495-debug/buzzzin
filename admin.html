@@ -41,6 +41,7 @@
       </nav>
 
       <div class="sidebar-footer">
+        <a href="delivery.html" target="_blank" class="btn-secondary sidebar-rider-link">Rider View &rarr;</a>
         <button id="resetAllBtn" class="btn-outline-danger" type="button">Reset Defaults</button>
       </div>
     </aside>
@@ -108,6 +109,11 @@
         </div>
 
         <div id="adminOrdersWorkspace" hidden>
+          <form id="addRiderForm" class="toolbar rider-assign-bar">
+            <input type="email" id="riderAssignEmail" class="input-field" placeholder="Authorize delivery boy email (must have signed up once)..." required />
+            <button type="submit" class="btn-primary btn-sm">Authorize Rider</button>
+          </form>
+
           <div class="toolbar">
             <input type="search" id="orderSearchInput" class="input-field" placeholder="Search order ID, student name, phone, or address..." />
             <select id="orderStatusFilter" class="input-field select-compact">

@@ -260,195 +260,6 @@ itemForm.addEventListener("submit", (e) => {
   saveProducts(products);
   itemModal.hidden = true;
   refreshAll();
-
-// --- Live Orders & 4-Digit Delivery OTP Verification (Supabase) ---
-const SUPABASE_URL = "https://igmbjfawadhslqqyxewl.supabase.co";
-const SUPABASE_KEY = "sb_publishable_acr06Qz1aUepJC3q-Kun9w_KomC6Flr";
-const adminSb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
-
-const adminAuthBox = document.getElementById("adminAuthBox");
-const adminOrdersWorkspace = document.getElementById("adminOrdersWorkspace");
-const adminLoginForm = document.getElementById("adminLoginForm");
-const adminLoginError = document.getElementById("adminLoginError");
-const refreshOrdersBtn = document.getElementById("refreshOrdersBtn");
-const adminSignOutBtn = document.getElementById("adminSignOutBtn");
-const orderSearchInput = document.getElementById("orderSearchInput");
-const orderStatusFilter = document.getElementById("orderStatusFilter");
-const adminOrdersList = document.getElementById("adminOrdersList");
-const navOrdersCount = document.getElementById("navOrdersCount");
-
-let cachedAdminOrders = [];
-
-async function checkAdminSessionAndLoadOrders() {
-  if (!adminSb) return;
-  const { data: { session } } = await adminSb.auth.getSession();
-  const isAdmin = Boolean(session?.user?.app_metadata?.role === "admin");
-
-  adminAuthBox.hidden = isAdmin;
-  adminOrdersWorkspace.hidden = !isAdmin;
-  refreshOrdersBtn.hidden = !isAdmin;
-  adminSignOutBtn.hidden = !isAdmin;
-
-  if (isAdmin) {
-    await loadAdminOrders();
-  }
-}
-
-async function loadAdminOrders() {
-  if (!adminSb) return;
-  adminOrdersList.innerHTML = `<p class="panel-sub">Loading orders...</p>`;
-  const { data: orders, error } = await adminSb
-    .from("orders")
-    .select("id, user_id, items, item_total, delivery_fee, platform_fee, grand_total, delivery_address, delivery_note, delivery_otp, status, created_at")
-    .order("created_at", { ascending: false })
-    .limit(100);
-
-  if (error) {
-    adminOrdersList.innerHTML = `<p class="admin-login-error">Failed to load orders: ${error.message}</p>`;
-    return;
-  }
-
-  const userIds = [...new Set((orders || []).map((o) => o.user_id).filter(Boolean))];
-  const profileMap = {};
-  if (userIds.length > 0) {
-    const { data: profs } = await adminSb
-      .from("profiles")
-      .select("id, full_name, phone, email")
-      .in("id", userIds);
-    (profs || []).forEach((p) => {
-      profileMap[p.id] = p;
-    });
-  }
-
-  cachedAdminOrders = (orders || []).map((o) => ({
-    ...o,
-    student: profileMap[o.user_id] || {}
-  }));
-
-  const activeCount = cachedAdminOrders.filter((o) => o.status !== "Delivered").length;
-  if (navOrdersCount) navOrdersCount.textContent = activeCount;
-  renderAdminOrders();
-}
-
-function renderAdminOrders() {
-  const q = (orderSearchInput.value || "").trim().toLowerCase();
-  const statusFilter = orderStatusFilter.value || "all";
-
-  const filtered = cachedAdminOrders.filter((o) => {
-    const matchStatus = statusFilter === "all" || o.status === statusFilter;
-    const shortId = o.id.slice(0, 6).toLowerCase();
-    const sName = (o.student.full_name || "").toLowerCase();
-    const sPhone = (o.student.phone || "").toLowerCase();
-    const addr = (o.delivery_address || "").toLowerCase();
-    const matchQuery = !q || shortId.includes(q) || sName.includes(q) || sPhone.includes(q) || addr.includes(q);
-    return matchStatus && matchQuery;
-  });
-
-  if (!filtered.length) {
-    adminOrdersList.innerHTML = `<p class="panel-sub">No matching orders found.</p>`;
-    return;
-  }
-
-  adminOrdersList.innerHTML = filtered
-    .map((o) => {
-      const shortId = o.id.slice(0, 6).toUpperCase();
-      const timeStr = new Date(o.created_at).toLocaleString([], {
-        day: "numeric",
-        month: "short",
-        hour: "2-digit",
-        minute: "2-digit"
-      });
-      const itemsText = (o.items || []).map((i) => `${i.name} x${i.qty} (₹${i.price * i.qty})`).join(", ");
-      const studentLine = [o.student.full_name || "Student", o.student.phone, o.student.email].filter(Boolean).join(" · ");
-      const isDelivered = o.status === "Delivered";
-
-      return `
-        <article class="admin-order-card" data-order-id="${o.id}">
-          <div class="admin-order-top">
-            <span class="admin-order-id">Order #${shortId}</span>
-            <span class="admin-order-badge ${isDelivered ? "delivered" : ""}">${o.status || "Placed"}</span>
-          </div>
-          <div class="admin-order-student">${studentLine}</div>
-          <div class="admin-order-meta">
-            <div><strong>Address:</strong> ${o.delivery_address || "N/A"}</div>
-            ${o.delivery_note ? `<div><strong>Note:</strong> ${o.delivery_note}</div>` : ""}
-            <div><strong>Time:</strong> ${timeStr} &middot; <strong>COD Total: ₹${o.grand_total}</strong></div>
-          </div>
-          <div class="admin-order-items">${itemsText}</div>
-          <div class="admin-order-actions">
-            ${
-              isDelivered
-                ? `<span class="admin-order-meta">Delivered &middot; OTP verified</span>`
-                : `
-                  <select class="admin-status-select" data-status-select="${o.id}">
-                    <option value="Placed" ${o.status === "Placed" ? "selected" : ""}>Placed</option>
-                    <option value="Preparing" ${o.status === "Preparing" ? "selected" : ""}>Preparing</option>
-                    <option value="Out for Delivery" ${o.status === "Out for Delivery" ? "selected" : ""}>Out for Delivery</option>
-                    <option value="Delivered" ${o.status === "Delivered" ? "selected" : ""}>Delivered</option>
-                  </select>
-                  <button type="button" class="btn-secondary btn-sm" data-update-status="${o.id}">Update</button>
-                `
-            }
-          </div>
-        </article>
-      `;
-    })
-    .join("");
-}
-
-adminLoginForm.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  if (!adminSb) return;
-  adminLoginError.hidden = true;
-  const email = document.getElementById("adminLoginEmail").value.trim();
-  const password = document.getElementById("adminLoginPassword").value;
-
-  const { data, error } = await adminSb.auth.signInWithPassword({ email, password });
-  if (error) {
-    adminLoginError.textContent = error.message;
-    adminLoginError.hidden = false;
-    return;
-  }
-  if (data?.user?.app_metadata?.role !== "admin") {
-    await adminSb.auth.signOut();
-    adminLoginError.textContent = "This account does not have admin access.";
-    adminLoginError.hidden = false;
-    return;
-  }
-  showToast("Admin signed in");
-  await checkAdminSessionAndLoadOrders();
-});
-
-refreshOrdersBtn.addEventListener("click", loadAdminOrders);
-
-adminSignOutBtn.addEventListener("click", async () => {
-  if (!adminSb) return;
-  await adminSb.auth.signOut();
-  cachedAdminOrders = [];
-  if (navOrdersCount) navOrdersCount.textContent = "0";
-  await checkAdminSessionAndLoadOrders();
-  showToast("Signed out");
-});
-
-orderSearchInput.addEventListener("input", renderAdminOrders);
-orderStatusFilter.addEventListener("change", renderAdminOrders);
-
-adminOrdersList.addEventListener("click", async (e) => {
-  const statusOrderId = e.target.dataset.updateStatus;
-  if (statusOrderId) {
-    const sel = adminOrdersList.querySelector(`[data-status-select="${statusOrderId}"]`);
-    const nextStatus = sel ? sel.value : "Placed";
-    const { error } = await adminSb.from("orders").update({ status: nextStatus }).eq("id", statusOrderId);
-    if (error) {
-      showToast(error.message);
-      return;
-    }
-    showToast(`Status updated to ${nextStatus}`);
-    await loadAdminOrders();
-  }
-});
-
-checkAdminSessionAndLoadOrders();
   showToast("Item saved!");
 });
 
@@ -474,195 +285,6 @@ catForm.addEventListener("submit", (e) => {
   saveCategories(categories);
   catModal.hidden = true;
   refreshAll();
-
-// --- Live Orders & 4-Digit Delivery OTP Verification (Supabase) ---
-const SUPABASE_URL = "https://igmbjfawadhslqqyxewl.supabase.co";
-const SUPABASE_KEY = "sb_publishable_acr06Qz1aUepJC3q-Kun9w_KomC6Flr";
-const adminSb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
-
-const adminAuthBox = document.getElementById("adminAuthBox");
-const adminOrdersWorkspace = document.getElementById("adminOrdersWorkspace");
-const adminLoginForm = document.getElementById("adminLoginForm");
-const adminLoginError = document.getElementById("adminLoginError");
-const refreshOrdersBtn = document.getElementById("refreshOrdersBtn");
-const adminSignOutBtn = document.getElementById("adminSignOutBtn");
-const orderSearchInput = document.getElementById("orderSearchInput");
-const orderStatusFilter = document.getElementById("orderStatusFilter");
-const adminOrdersList = document.getElementById("adminOrdersList");
-const navOrdersCount = document.getElementById("navOrdersCount");
-
-let cachedAdminOrders = [];
-
-async function checkAdminSessionAndLoadOrders() {
-  if (!adminSb) return;
-  const { data: { session } } = await adminSb.auth.getSession();
-  const isAdmin = Boolean(session?.user?.app_metadata?.role === "admin");
-
-  adminAuthBox.hidden = isAdmin;
-  adminOrdersWorkspace.hidden = !isAdmin;
-  refreshOrdersBtn.hidden = !isAdmin;
-  adminSignOutBtn.hidden = !isAdmin;
-
-  if (isAdmin) {
-    await loadAdminOrders();
-  }
-}
-
-async function loadAdminOrders() {
-  if (!adminSb) return;
-  adminOrdersList.innerHTML = `<p class="panel-sub">Loading orders...</p>`;
-  const { data: orders, error } = await adminSb
-    .from("orders")
-    .select("id, user_id, items, item_total, delivery_fee, platform_fee, grand_total, delivery_address, delivery_note, delivery_otp, status, created_at")
-    .order("created_at", { ascending: false })
-    .limit(100);
-
-  if (error) {
-    adminOrdersList.innerHTML = `<p class="admin-login-error">Failed to load orders: ${error.message}</p>`;
-    return;
-  }
-
-  const userIds = [...new Set((orders || []).map((o) => o.user_id).filter(Boolean))];
-  const profileMap = {};
-  if (userIds.length > 0) {
-    const { data: profs } = await adminSb
-      .from("profiles")
-      .select("id, full_name, phone, email")
-      .in("id", userIds);
-    (profs || []).forEach((p) => {
-      profileMap[p.id] = p;
-    });
-  }
-
-  cachedAdminOrders = (orders || []).map((o) => ({
-    ...o,
-    student: profileMap[o.user_id] || {}
-  }));
-
-  const activeCount = cachedAdminOrders.filter((o) => o.status !== "Delivered").length;
-  if (navOrdersCount) navOrdersCount.textContent = activeCount;
-  renderAdminOrders();
-}
-
-function renderAdminOrders() {
-  const q = (orderSearchInput.value || "").trim().toLowerCase();
-  const statusFilter = orderStatusFilter.value || "all";
-
-  const filtered = cachedAdminOrders.filter((o) => {
-    const matchStatus = statusFilter === "all" || o.status === statusFilter;
-    const shortId = o.id.slice(0, 6).toLowerCase();
-    const sName = (o.student.full_name || "").toLowerCase();
-    const sPhone = (o.student.phone || "").toLowerCase();
-    const addr = (o.delivery_address || "").toLowerCase();
-    const matchQuery = !q || shortId.includes(q) || sName.includes(q) || sPhone.includes(q) || addr.includes(q);
-    return matchStatus && matchQuery;
-  });
-
-  if (!filtered.length) {
-    adminOrdersList.innerHTML = `<p class="panel-sub">No matching orders found.</p>`;
-    return;
-  }
-
-  adminOrdersList.innerHTML = filtered
-    .map((o) => {
-      const shortId = o.id.slice(0, 6).toUpperCase();
-      const timeStr = new Date(o.created_at).toLocaleString([], {
-        day: "numeric",
-        month: "short",
-        hour: "2-digit",
-        minute: "2-digit"
-      });
-      const itemsText = (o.items || []).map((i) => `${i.name} x${i.qty} (₹${i.price * i.qty})`).join(", ");
-      const studentLine = [o.student.full_name || "Student", o.student.phone, o.student.email].filter(Boolean).join(" · ");
-      const isDelivered = o.status === "Delivered";
-
-      return `
-        <article class="admin-order-card" data-order-id="${o.id}">
-          <div class="admin-order-top">
-            <span class="admin-order-id">Order #${shortId}</span>
-            <span class="admin-order-badge ${isDelivered ? "delivered" : ""}">${o.status || "Placed"}</span>
-          </div>
-          <div class="admin-order-student">${studentLine}</div>
-          <div class="admin-order-meta">
-            <div><strong>Address:</strong> ${o.delivery_address || "N/A"}</div>
-            ${o.delivery_note ? `<div><strong>Note:</strong> ${o.delivery_note}</div>` : ""}
-            <div><strong>Time:</strong> ${timeStr} &middot; <strong>COD Total: ₹${o.grand_total}</strong></div>
-          </div>
-          <div class="admin-order-items">${itemsText}</div>
-          <div class="admin-order-actions">
-            ${
-              isDelivered
-                ? `<span class="admin-order-meta">Delivered &middot; OTP verified</span>`
-                : `
-                  <select class="admin-status-select" data-status-select="${o.id}">
-                    <option value="Placed" ${o.status === "Placed" ? "selected" : ""}>Placed</option>
-                    <option value="Preparing" ${o.status === "Preparing" ? "selected" : ""}>Preparing</option>
-                    <option value="Out for Delivery" ${o.status === "Out for Delivery" ? "selected" : ""}>Out for Delivery</option>
-                    <option value="Delivered" ${o.status === "Delivered" ? "selected" : ""}>Delivered</option>
-                  </select>
-                  <button type="button" class="btn-secondary btn-sm" data-update-status="${o.id}">Update</button>
-                `
-            }
-          </div>
-        </article>
-      `;
-    })
-    .join("");
-}
-
-adminLoginForm.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  if (!adminSb) return;
-  adminLoginError.hidden = true;
-  const email = document.getElementById("adminLoginEmail").value.trim();
-  const password = document.getElementById("adminLoginPassword").value;
-
-  const { data, error } = await adminSb.auth.signInWithPassword({ email, password });
-  if (error) {
-    adminLoginError.textContent = error.message;
-    adminLoginError.hidden = false;
-    return;
-  }
-  if (data?.user?.app_metadata?.role !== "admin") {
-    await adminSb.auth.signOut();
-    adminLoginError.textContent = "This account does not have admin access.";
-    adminLoginError.hidden = false;
-    return;
-  }
-  showToast("Admin signed in");
-  await checkAdminSessionAndLoadOrders();
-});
-
-refreshOrdersBtn.addEventListener("click", loadAdminOrders);
-
-adminSignOutBtn.addEventListener("click", async () => {
-  if (!adminSb) return;
-  await adminSb.auth.signOut();
-  cachedAdminOrders = [];
-  if (navOrdersCount) navOrdersCount.textContent = "0";
-  await checkAdminSessionAndLoadOrders();
-  showToast("Signed out");
-});
-
-orderSearchInput.addEventListener("input", renderAdminOrders);
-orderStatusFilter.addEventListener("change", renderAdminOrders);
-
-adminOrdersList.addEventListener("click", async (e) => {
-  const statusOrderId = e.target.dataset.updateStatus;
-  if (statusOrderId) {
-    const sel = adminOrdersList.querySelector(`[data-status-select="${statusOrderId}"]`);
-    const nextStatus = sel ? sel.value : "Placed";
-    const { error } = await adminSb.from("orders").update({ status: nextStatus }).eq("id", statusOrderId);
-    if (error) {
-      showToast(error.message);
-      return;
-    }
-    showToast(`Status updated to ${nextStatus}`);
-    await loadAdminOrders();
-  }
-});
-
-checkAdminSessionAndLoadOrders();
   if (!itemModal.hidden) {
     document.getElementById("itemCategory").value = id;
   }
@@ -683,195 +305,6 @@ itemsList.addEventListener("click", (e) => {
     products = products.filter((p) => p.id !== delId);
     saveProducts(products);
     refreshAll();
-
-// --- Live Orders & 4-Digit Delivery OTP Verification (Supabase) ---
-const SUPABASE_URL = "https://igmbjfawadhslqqyxewl.supabase.co";
-const SUPABASE_KEY = "sb_publishable_acr06Qz1aUepJC3q-Kun9w_KomC6Flr";
-const adminSb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
-
-const adminAuthBox = document.getElementById("adminAuthBox");
-const adminOrdersWorkspace = document.getElementById("adminOrdersWorkspace");
-const adminLoginForm = document.getElementById("adminLoginForm");
-const adminLoginError = document.getElementById("adminLoginError");
-const refreshOrdersBtn = document.getElementById("refreshOrdersBtn");
-const adminSignOutBtn = document.getElementById("adminSignOutBtn");
-const orderSearchInput = document.getElementById("orderSearchInput");
-const orderStatusFilter = document.getElementById("orderStatusFilter");
-const adminOrdersList = document.getElementById("adminOrdersList");
-const navOrdersCount = document.getElementById("navOrdersCount");
-
-let cachedAdminOrders = [];
-
-async function checkAdminSessionAndLoadOrders() {
-  if (!adminSb) return;
-  const { data: { session } } = await adminSb.auth.getSession();
-  const isAdmin = Boolean(session?.user?.app_metadata?.role === "admin");
-
-  adminAuthBox.hidden = isAdmin;
-  adminOrdersWorkspace.hidden = !isAdmin;
-  refreshOrdersBtn.hidden = !isAdmin;
-  adminSignOutBtn.hidden = !isAdmin;
-
-  if (isAdmin) {
-    await loadAdminOrders();
-  }
-}
-
-async function loadAdminOrders() {
-  if (!adminSb) return;
-  adminOrdersList.innerHTML = `<p class="panel-sub">Loading orders...</p>`;
-  const { data: orders, error } = await adminSb
-    .from("orders")
-    .select("id, user_id, items, item_total, delivery_fee, platform_fee, grand_total, delivery_address, delivery_note, delivery_otp, status, created_at")
-    .order("created_at", { ascending: false })
-    .limit(100);
-
-  if (error) {
-    adminOrdersList.innerHTML = `<p class="admin-login-error">Failed to load orders: ${error.message}</p>`;
-    return;
-  }
-
-  const userIds = [...new Set((orders || []).map((o) => o.user_id).filter(Boolean))];
-  const profileMap = {};
-  if (userIds.length > 0) {
-    const { data: profs } = await adminSb
-      .from("profiles")
-      .select("id, full_name, phone, email")
-      .in("id", userIds);
-    (profs || []).forEach((p) => {
-      profileMap[p.id] = p;
-    });
-  }
-
-  cachedAdminOrders = (orders || []).map((o) => ({
-    ...o,
-    student: profileMap[o.user_id] || {}
-  }));
-
-  const activeCount = cachedAdminOrders.filter((o) => o.status !== "Delivered").length;
-  if (navOrdersCount) navOrdersCount.textContent = activeCount;
-  renderAdminOrders();
-}
-
-function renderAdminOrders() {
-  const q = (orderSearchInput.value || "").trim().toLowerCase();
-  const statusFilter = orderStatusFilter.value || "all";
-
-  const filtered = cachedAdminOrders.filter((o) => {
-    const matchStatus = statusFilter === "all" || o.status === statusFilter;
-    const shortId = o.id.slice(0, 6).toLowerCase();
-    const sName = (o.student.full_name || "").toLowerCase();
-    const sPhone = (o.student.phone || "").toLowerCase();
-    const addr = (o.delivery_address || "").toLowerCase();
-    const matchQuery = !q || shortId.includes(q) || sName.includes(q) || sPhone.includes(q) || addr.includes(q);
-    return matchStatus && matchQuery;
-  });
-
-  if (!filtered.length) {
-    adminOrdersList.innerHTML = `<p class="panel-sub">No matching orders found.</p>`;
-    return;
-  }
-
-  adminOrdersList.innerHTML = filtered
-    .map((o) => {
-      const shortId = o.id.slice(0, 6).toUpperCase();
-      const timeStr = new Date(o.created_at).toLocaleString([], {
-        day: "numeric",
-        month: "short",
-        hour: "2-digit",
-        minute: "2-digit"
-      });
-      const itemsText = (o.items || []).map((i) => `${i.name} x${i.qty} (₹${i.price * i.qty})`).join(", ");
-      const studentLine = [o.student.full_name || "Student", o.student.phone, o.student.email].filter(Boolean).join(" · ");
-      const isDelivered = o.status === "Delivered";
-
-      return `
-        <article class="admin-order-card" data-order-id="${o.id}">
-          <div class="admin-order-top">
-            <span class="admin-order-id">Order #${shortId}</span>
-            <span class="admin-order-badge ${isDelivered ? "delivered" : ""}">${o.status || "Placed"}</span>
-          </div>
-          <div class="admin-order-student">${studentLine}</div>
-          <div class="admin-order-meta">
-            <div><strong>Address:</strong> ${o.delivery_address || "N/A"}</div>
-            ${o.delivery_note ? `<div><strong>Note:</strong> ${o.delivery_note}</div>` : ""}
-            <div><strong>Time:</strong> ${timeStr} &middot; <strong>COD Total: ₹${o.grand_total}</strong></div>
-          </div>
-          <div class="admin-order-items">${itemsText}</div>
-          <div class="admin-order-actions">
-            ${
-              isDelivered
-                ? `<span class="admin-order-meta">Delivered &middot; OTP verified</span>`
-                : `
-                  <select class="admin-status-select" data-status-select="${o.id}">
-                    <option value="Placed" ${o.status === "Placed" ? "selected" : ""}>Placed</option>
-                    <option value="Preparing" ${o.status === "Preparing" ? "selected" : ""}>Preparing</option>
-                    <option value="Out for Delivery" ${o.status === "Out for Delivery" ? "selected" : ""}>Out for Delivery</option>
-                    <option value="Delivered" ${o.status === "Delivered" ? "selected" : ""}>Delivered</option>
-                  </select>
-                  <button type="button" class="btn-secondary btn-sm" data-update-status="${o.id}">Update</button>
-                `
-            }
-          </div>
-        </article>
-      `;
-    })
-    .join("");
-}
-
-adminLoginForm.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  if (!adminSb) return;
-  adminLoginError.hidden = true;
-  const email = document.getElementById("adminLoginEmail").value.trim();
-  const password = document.getElementById("adminLoginPassword").value;
-
-  const { data, error } = await adminSb.auth.signInWithPassword({ email, password });
-  if (error) {
-    adminLoginError.textContent = error.message;
-    adminLoginError.hidden = false;
-    return;
-  }
-  if (data?.user?.app_metadata?.role !== "admin") {
-    await adminSb.auth.signOut();
-    adminLoginError.textContent = "This account does not have admin access.";
-    adminLoginError.hidden = false;
-    return;
-  }
-  showToast("Admin signed in");
-  await checkAdminSessionAndLoadOrders();
-});
-
-refreshOrdersBtn.addEventListener("click", loadAdminOrders);
-
-adminSignOutBtn.addEventListener("click", async () => {
-  if (!adminSb) return;
-  await adminSb.auth.signOut();
-  cachedAdminOrders = [];
-  if (navOrdersCount) navOrdersCount.textContent = "0";
-  await checkAdminSessionAndLoadOrders();
-  showToast("Signed out");
-});
-
-orderSearchInput.addEventListener("input", renderAdminOrders);
-orderStatusFilter.addEventListener("change", renderAdminOrders);
-
-adminOrdersList.addEventListener("click", async (e) => {
-  const statusOrderId = e.target.dataset.updateStatus;
-  if (statusOrderId) {
-    const sel = adminOrdersList.querySelector(`[data-status-select="${statusOrderId}"]`);
-    const nextStatus = sel ? sel.value : "Placed";
-    const { error } = await adminSb.from("orders").update({ status: nextStatus }).eq("id", statusOrderId);
-    if (error) {
-      showToast(error.message);
-      return;
-    }
-    showToast(`Status updated to ${nextStatus}`);
-    await loadAdminOrders();
-  }
-});
-
-checkAdminSessionAndLoadOrders();
     showToast("Item deleted");
   }
 });
@@ -896,195 +329,6 @@ categoriesList.addEventListener("click", (e) => {
     saveCategories(categories);
     saveProducts(products);
     refreshAll();
-
-// --- Live Orders & 4-Digit Delivery OTP Verification (Supabase) ---
-const SUPABASE_URL = "https://igmbjfawadhslqqyxewl.supabase.co";
-const SUPABASE_KEY = "sb_publishable_acr06Qz1aUepJC3q-Kun9w_KomC6Flr";
-const adminSb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
-
-const adminAuthBox = document.getElementById("adminAuthBox");
-const adminOrdersWorkspace = document.getElementById("adminOrdersWorkspace");
-const adminLoginForm = document.getElementById("adminLoginForm");
-const adminLoginError = document.getElementById("adminLoginError");
-const refreshOrdersBtn = document.getElementById("refreshOrdersBtn");
-const adminSignOutBtn = document.getElementById("adminSignOutBtn");
-const orderSearchInput = document.getElementById("orderSearchInput");
-const orderStatusFilter = document.getElementById("orderStatusFilter");
-const adminOrdersList = document.getElementById("adminOrdersList");
-const navOrdersCount = document.getElementById("navOrdersCount");
-
-let cachedAdminOrders = [];
-
-async function checkAdminSessionAndLoadOrders() {
-  if (!adminSb) return;
-  const { data: { session } } = await adminSb.auth.getSession();
-  const isAdmin = Boolean(session?.user?.app_metadata?.role === "admin");
-
-  adminAuthBox.hidden = isAdmin;
-  adminOrdersWorkspace.hidden = !isAdmin;
-  refreshOrdersBtn.hidden = !isAdmin;
-  adminSignOutBtn.hidden = !isAdmin;
-
-  if (isAdmin) {
-    await loadAdminOrders();
-  }
-}
-
-async function loadAdminOrders() {
-  if (!adminSb) return;
-  adminOrdersList.innerHTML = `<p class="panel-sub">Loading orders...</p>`;
-  const { data: orders, error } = await adminSb
-    .from("orders")
-    .select("id, user_id, items, item_total, delivery_fee, platform_fee, grand_total, delivery_address, delivery_note, delivery_otp, status, created_at")
-    .order("created_at", { ascending: false })
-    .limit(100);
-
-  if (error) {
-    adminOrdersList.innerHTML = `<p class="admin-login-error">Failed to load orders: ${error.message}</p>`;
-    return;
-  }
-
-  const userIds = [...new Set((orders || []).map((o) => o.user_id).filter(Boolean))];
-  const profileMap = {};
-  if (userIds.length > 0) {
-    const { data: profs } = await adminSb
-      .from("profiles")
-      .select("id, full_name, phone, email")
-      .in("id", userIds);
-    (profs || []).forEach((p) => {
-      profileMap[p.id] = p;
-    });
-  }
-
-  cachedAdminOrders = (orders || []).map((o) => ({
-    ...o,
-    student: profileMap[o.user_id] || {}
-  }));
-
-  const activeCount = cachedAdminOrders.filter((o) => o.status !== "Delivered").length;
-  if (navOrdersCount) navOrdersCount.textContent = activeCount;
-  renderAdminOrders();
-}
-
-function renderAdminOrders() {
-  const q = (orderSearchInput.value || "").trim().toLowerCase();
-  const statusFilter = orderStatusFilter.value || "all";
-
-  const filtered = cachedAdminOrders.filter((o) => {
-    const matchStatus = statusFilter === "all" || o.status === statusFilter;
-    const shortId = o.id.slice(0, 6).toLowerCase();
-    const sName = (o.student.full_name || "").toLowerCase();
-    const sPhone = (o.student.phone || "").toLowerCase();
-    const addr = (o.delivery_address || "").toLowerCase();
-    const matchQuery = !q || shortId.includes(q) || sName.includes(q) || sPhone.includes(q) || addr.includes(q);
-    return matchStatus && matchQuery;
-  });
-
-  if (!filtered.length) {
-    adminOrdersList.innerHTML = `<p class="panel-sub">No matching orders found.</p>`;
-    return;
-  }
-
-  adminOrdersList.innerHTML = filtered
-    .map((o) => {
-      const shortId = o.id.slice(0, 6).toUpperCase();
-      const timeStr = new Date(o.created_at).toLocaleString([], {
-        day: "numeric",
-        month: "short",
-        hour: "2-digit",
-        minute: "2-digit"
-      });
-      const itemsText = (o.items || []).map((i) => `${i.name} x${i.qty} (₹${i.price * i.qty})`).join(", ");
-      const studentLine = [o.student.full_name || "Student", o.student.phone, o.student.email].filter(Boolean).join(" · ");
-      const isDelivered = o.status === "Delivered";
-
-      return `
-        <article class="admin-order-card" data-order-id="${o.id}">
-          <div class="admin-order-top">
-            <span class="admin-order-id">Order #${shortId}</span>
-            <span class="admin-order-badge ${isDelivered ? "delivered" : ""}">${o.status || "Placed"}</span>
-          </div>
-          <div class="admin-order-student">${studentLine}</div>
-          <div class="admin-order-meta">
-            <div><strong>Address:</strong> ${o.delivery_address || "N/A"}</div>
-            ${o.delivery_note ? `<div><strong>Note:</strong> ${o.delivery_note}</div>` : ""}
-            <div><strong>Time:</strong> ${timeStr} &middot; <strong>COD Total: ₹${o.grand_total}</strong></div>
-          </div>
-          <div class="admin-order-items">${itemsText}</div>
-          <div class="admin-order-actions">
-            ${
-              isDelivered
-                ? `<span class="admin-order-meta">Delivered &middot; OTP verified</span>`
-                : `
-                  <select class="admin-status-select" data-status-select="${o.id}">
-                    <option value="Placed" ${o.status === "Placed" ? "selected" : ""}>Placed</option>
-                    <option value="Preparing" ${o.status === "Preparing" ? "selected" : ""}>Preparing</option>
-                    <option value="Out for Delivery" ${o.status === "Out for Delivery" ? "selected" : ""}>Out for Delivery</option>
-                    <option value="Delivered" ${o.status === "Delivered" ? "selected" : ""}>Delivered</option>
-                  </select>
-                  <button type="button" class="btn-secondary btn-sm" data-update-status="${o.id}">Update</button>
-                `
-            }
-          </div>
-        </article>
-      `;
-    })
-    .join("");
-}
-
-adminLoginForm.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  if (!adminSb) return;
-  adminLoginError.hidden = true;
-  const email = document.getElementById("adminLoginEmail").value.trim();
-  const password = document.getElementById("adminLoginPassword").value;
-
-  const { data, error } = await adminSb.auth.signInWithPassword({ email, password });
-  if (error) {
-    adminLoginError.textContent = error.message;
-    adminLoginError.hidden = false;
-    return;
-  }
-  if (data?.user?.app_metadata?.role !== "admin") {
-    await adminSb.auth.signOut();
-    adminLoginError.textContent = "This account does not have admin access.";
-    adminLoginError.hidden = false;
-    return;
-  }
-  showToast("Admin signed in");
-  await checkAdminSessionAndLoadOrders();
-});
-
-refreshOrdersBtn.addEventListener("click", loadAdminOrders);
-
-adminSignOutBtn.addEventListener("click", async () => {
-  if (!adminSb) return;
-  await adminSb.auth.signOut();
-  cachedAdminOrders = [];
-  if (navOrdersCount) navOrdersCount.textContent = "0";
-  await checkAdminSessionAndLoadOrders();
-  showToast("Signed out");
-});
-
-orderSearchInput.addEventListener("input", renderAdminOrders);
-orderStatusFilter.addEventListener("change", renderAdminOrders);
-
-adminOrdersList.addEventListener("click", async (e) => {
-  const statusOrderId = e.target.dataset.updateStatus;
-  if (statusOrderId) {
-    const sel = adminOrdersList.querySelector(`[data-status-select="${statusOrderId}"]`);
-    const nextStatus = sel ? sel.value : "Placed";
-    const { error } = await adminSb.from("orders").update({ status: nextStatus }).eq("id", statusOrderId);
-    if (error) {
-      showToast(error.message);
-      return;
-    }
-    showToast(`Status updated to ${nextStatus}`);
-    await loadAdminOrders();
-  }
-});
-
-checkAdminSessionAndLoadOrders();
     showToast("Category deleted");
   }
 });
@@ -1095,201 +339,12 @@ document.getElementById("resetAllBtn").addEventListener("click", () => {
   categories = getCategories();
   products = getProducts();
   refreshAll();
-
-// --- Live Orders & 4-Digit Delivery OTP Verification (Supabase) ---
-const SUPABASE_URL = "https://igmbjfawadhslqqyxewl.supabase.co";
-const SUPABASE_KEY = "sb_publishable_acr06Qz1aUepJC3q-Kun9w_KomC6Flr";
-const adminSb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
-
-const adminAuthBox = document.getElementById("adminAuthBox");
-const adminOrdersWorkspace = document.getElementById("adminOrdersWorkspace");
-const adminLoginForm = document.getElementById("adminLoginForm");
-const adminLoginError = document.getElementById("adminLoginError");
-const refreshOrdersBtn = document.getElementById("refreshOrdersBtn");
-const adminSignOutBtn = document.getElementById("adminSignOutBtn");
-const orderSearchInput = document.getElementById("orderSearchInput");
-const orderStatusFilter = document.getElementById("orderStatusFilter");
-const adminOrdersList = document.getElementById("adminOrdersList");
-const navOrdersCount = document.getElementById("navOrdersCount");
-
-let cachedAdminOrders = [];
-
-async function checkAdminSessionAndLoadOrders() {
-  if (!adminSb) return;
-  const { data: { session } } = await adminSb.auth.getSession();
-  const isAdmin = Boolean(session?.user?.app_metadata?.role === "admin");
-
-  adminAuthBox.hidden = isAdmin;
-  adminOrdersWorkspace.hidden = !isAdmin;
-  refreshOrdersBtn.hidden = !isAdmin;
-  adminSignOutBtn.hidden = !isAdmin;
-
-  if (isAdmin) {
-    await loadAdminOrders();
-  }
-}
-
-async function loadAdminOrders() {
-  if (!adminSb) return;
-  adminOrdersList.innerHTML = `<p class="panel-sub">Loading orders...</p>`;
-  const { data: orders, error } = await adminSb
-    .from("orders")
-    .select("id, user_id, items, item_total, delivery_fee, platform_fee, grand_total, delivery_address, delivery_note, delivery_otp, status, created_at")
-    .order("created_at", { ascending: false })
-    .limit(100);
-
-  if (error) {
-    adminOrdersList.innerHTML = `<p class="admin-login-error">Failed to load orders: ${error.message}</p>`;
-    return;
-  }
-
-  const userIds = [...new Set((orders || []).map((o) => o.user_id).filter(Boolean))];
-  const profileMap = {};
-  if (userIds.length > 0) {
-    const { data: profs } = await adminSb
-      .from("profiles")
-      .select("id, full_name, phone, email")
-      .in("id", userIds);
-    (profs || []).forEach((p) => {
-      profileMap[p.id] = p;
-    });
-  }
-
-  cachedAdminOrders = (orders || []).map((o) => ({
-    ...o,
-    student: profileMap[o.user_id] || {}
-  }));
-
-  const activeCount = cachedAdminOrders.filter((o) => o.status !== "Delivered").length;
-  if (navOrdersCount) navOrdersCount.textContent = activeCount;
-  renderAdminOrders();
-}
-
-function renderAdminOrders() {
-  const q = (orderSearchInput.value || "").trim().toLowerCase();
-  const statusFilter = orderStatusFilter.value || "all";
-
-  const filtered = cachedAdminOrders.filter((o) => {
-    const matchStatus = statusFilter === "all" || o.status === statusFilter;
-    const shortId = o.id.slice(0, 6).toLowerCase();
-    const sName = (o.student.full_name || "").toLowerCase();
-    const sPhone = (o.student.phone || "").toLowerCase();
-    const addr = (o.delivery_address || "").toLowerCase();
-    const matchQuery = !q || shortId.includes(q) || sName.includes(q) || sPhone.includes(q) || addr.includes(q);
-    return matchStatus && matchQuery;
-  });
-
-  if (!filtered.length) {
-    adminOrdersList.innerHTML = `<p class="panel-sub">No matching orders found.</p>`;
-    return;
-  }
-
-  adminOrdersList.innerHTML = filtered
-    .map((o) => {
-      const shortId = o.id.slice(0, 6).toUpperCase();
-      const timeStr = new Date(o.created_at).toLocaleString([], {
-        day: "numeric",
-        month: "short",
-        hour: "2-digit",
-        minute: "2-digit"
-      });
-      const itemsText = (o.items || []).map((i) => `${i.name} x${i.qty} (₹${i.price * i.qty})`).join(", ");
-      const studentLine = [o.student.full_name || "Student", o.student.phone, o.student.email].filter(Boolean).join(" · ");
-      const isDelivered = o.status === "Delivered";
-
-      return `
-        <article class="admin-order-card" data-order-id="${o.id}">
-          <div class="admin-order-top">
-            <span class="admin-order-id">Order #${shortId}</span>
-            <span class="admin-order-badge ${isDelivered ? "delivered" : ""}">${o.status || "Placed"}</span>
-          </div>
-          <div class="admin-order-student">${studentLine}</div>
-          <div class="admin-order-meta">
-            <div><strong>Address:</strong> ${o.delivery_address || "N/A"}</div>
-            ${o.delivery_note ? `<div><strong>Note:</strong> ${o.delivery_note}</div>` : ""}
-            <div><strong>Time:</strong> ${timeStr} &middot; <strong>COD Total: ₹${o.grand_total}</strong></div>
-          </div>
-          <div class="admin-order-items">${itemsText}</div>
-          <div class="admin-order-actions">
-            ${
-              isDelivered
-                ? `<span class="admin-order-meta">Delivered &middot; OTP verified</span>`
-                : `
-                  <select class="admin-status-select" data-status-select="${o.id}">
-                    <option value="Placed" ${o.status === "Placed" ? "selected" : ""}>Placed</option>
-                    <option value="Preparing" ${o.status === "Preparing" ? "selected" : ""}>Preparing</option>
-                    <option value="Out for Delivery" ${o.status === "Out for Delivery" ? "selected" : ""}>Out for Delivery</option>
-                    <option value="Delivered" ${o.status === "Delivered" ? "selected" : ""}>Delivered</option>
-                  </select>
-                  <button type="button" class="btn-secondary btn-sm" data-update-status="${o.id}">Update</button>
-                `
-            }
-          </div>
-        </article>
-      `;
-    })
-    .join("");
-}
-
-adminLoginForm.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  if (!adminSb) return;
-  adminLoginError.hidden = true;
-  const email = document.getElementById("adminLoginEmail").value.trim();
-  const password = document.getElementById("adminLoginPassword").value;
-
-  const { data, error } = await adminSb.auth.signInWithPassword({ email, password });
-  if (error) {
-    adminLoginError.textContent = error.message;
-    adminLoginError.hidden = false;
-    return;
-  }
-  if (data?.user?.app_metadata?.role !== "admin") {
-    await adminSb.auth.signOut();
-    adminLoginError.textContent = "This account does not have admin access.";
-    adminLoginError.hidden = false;
-    return;
-  }
-  showToast("Admin signed in");
-  await checkAdminSessionAndLoadOrders();
-});
-
-refreshOrdersBtn.addEventListener("click", loadAdminOrders);
-
-adminSignOutBtn.addEventListener("click", async () => {
-  if (!adminSb) return;
-  await adminSb.auth.signOut();
-  cachedAdminOrders = [];
-  if (navOrdersCount) navOrdersCount.textContent = "0";
-  await checkAdminSessionAndLoadOrders();
-  showToast("Signed out");
-});
-
-orderSearchInput.addEventListener("input", renderAdminOrders);
-orderStatusFilter.addEventListener("change", renderAdminOrders);
-
-adminOrdersList.addEventListener("click", async (e) => {
-  const statusOrderId = e.target.dataset.updateStatus;
-  if (statusOrderId) {
-    const sel = adminOrdersList.querySelector(`[data-status-select="${statusOrderId}"]`);
-    const nextStatus = sel ? sel.value : "Placed";
-    const { error } = await adminSb.from("orders").update({ status: nextStatus }).eq("id", statusOrderId);
-    if (error) {
-      showToast(error.message);
-      return;
-    }
-    showToast(`Status updated to ${nextStatus}`);
-    await loadAdminOrders();
-  }
-});
-
-checkAdminSessionAndLoadOrders();
   showToast("Restored defaults");
 });
 
 refreshAll();
 
-// --- Live Orders & 4-Digit Delivery OTP Verification (Supabase) ---
+// --- Live Orders & Cloud Catalog Sync (Supabase) ---
 const SUPABASE_URL = "https://igmbjfawadhslqqyxewl.supabase.co";
 const SUPABASE_KEY = "sb_publishable_acr06Qz1aUepJC3q-Kun9w_KomC6Flr";
 const adminSb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
@@ -1304,8 +359,10 @@ const orderSearchInput = document.getElementById("orderSearchInput");
 const orderStatusFilter = document.getElementById("orderStatusFilter");
 const adminOrdersList = document.getElementById("adminOrdersList");
 const navOrdersCount = document.getElementById("navOrdersCount");
+const addRiderForm = document.getElementById("addRiderForm");
 
 let cachedAdminOrders = [];
+let catalogCloudReady = false;
 
 async function checkAdminSessionAndLoadOrders() {
   if (!adminSb) return;
@@ -1318,16 +375,85 @@ async function checkAdminSessionAndLoadOrders() {
   adminSignOutBtn.hidden = !isAdmin;
 
   if (isAdmin) {
+    await syncCatalogWithSupabase();
     await loadAdminOrders();
   }
 }
+
+async function syncCatalogWithSupabase() {
+  if (!adminSb) return;
+  try {
+    const { data: existingCats } = await adminSb
+      .from("categories")
+      .select("id, name, emoji, bg")
+      .order("sort_order", { ascending: true });
+
+    if (!existingCats || existingCats.length === 0) {
+      await pushFullCatalogToSupabase();
+      catalogCloudReady = true;
+      return;
+    }
+
+    const { data: existingProds } = await adminSb
+      .from("products")
+      .select("id, name, unit, price, category, image, eta, trending, in_stock, variants");
+
+    if (existingProds && existingProds.length > 0) {
+      categories = existingCats;
+      products = existingProds;
+      saveCategories(categories);
+      saveProducts(products);
+      refreshAll();
+    }
+    catalogCloudReady = true;
+  } catch (_) {}
+}
+
+async function pushFullCatalogToSupabase() {
+  if (!adminSb) return;
+  try {
+    const { data: { session } } = await adminSb.auth.getSession();
+    if (session?.user?.app_metadata?.role !== "admin") return;
+
+    const catRows = categories.map((c, idx) => ({
+      id: c.id,
+      name: c.name,
+      emoji: c.emoji || "🛒",
+      bg: c.bg || "bg-gray",
+      sort_order: idx
+    }));
+    await adminSb.from("categories").upsert(catRows);
+
+    const prodRows = products.map((p) => ({
+      id: p.id,
+      name: p.name,
+      unit: p.unit || "",
+      price: Number(p.price) || 0,
+      category: p.category,
+      image: p.image || "",
+      eta: p.eta || "8 MINS",
+      trending: Boolean(p.trending),
+      in_stock: p.in_stock !== false,
+      variants: p.variants || null
+    }));
+    await adminSb.from("products").upsert(prodRows);
+  } catch (_) {}
+}
+
+// Also sync local catalog edits to Supabase when admin is signed in
+window.addEventListener("storage", () => {});
+const origRefreshAll = refreshAll;
+refreshAll = function () {
+  origRefreshAll();
+  if (catalogCloudReady) pushFullCatalogToSupabase();
+};
 
 async function loadAdminOrders() {
   if (!adminSb) return;
   adminOrdersList.innerHTML = `<p class="panel-sub">Loading orders...</p>`;
   const { data: orders, error } = await adminSb
     .from("orders")
-    .select("id, user_id, items, item_total, delivery_fee, platform_fee, grand_total, delivery_address, delivery_note, delivery_otp, status, created_at")
+    .select("id, user_id, rider_id, items, item_total, delivery_fee, platform_fee, grand_total, delivery_address, delivery_note, delivery_otp, status, created_at")
     .order("created_at", { ascending: false })
     .limit(100);
 
@@ -1446,6 +572,27 @@ adminLoginForm.addEventListener("submit", async (e) => {
   showToast("Admin signed in");
   await checkAdminSessionAndLoadOrders();
 });
+
+if (addRiderForm) {
+  addRiderForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!adminSb) return;
+    const emailInput = document.getElementById("riderAssignEmail");
+    const targetEmail = emailInput.value.trim();
+    if (!targetEmail) return;
+    const { data, error } = await adminSb.rpc("assign_rider_role", { target_email: targetEmail });
+    if (error) {
+      showToast(error.message);
+      return;
+    }
+    if (data) {
+      emailInput.value = "";
+      showToast(`${targetEmail} authorized as Delivery Rider!`);
+    } else {
+      showToast("User not found (ask rider to Sign Up once first)");
+    }
+  });
+}
 
 refreshOrdersBtn.addEventListener("click", loadAdminOrders);
 

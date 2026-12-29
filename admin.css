@@ -778,3 +778,16 @@ body {
   padding: 0 12px;
   font-size: 12.5px;
 }
+
+.sidebar-rider-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  margin-bottom: 8px;
+  width: 100%;
+}
+
+.rider-assign-bar {
+  margin-bottom: 10px;
+}

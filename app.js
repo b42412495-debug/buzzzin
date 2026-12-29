@@ -45,6 +45,8 @@ try {
   savedAddresses = [];
 }
 
+let editingAddressIdx = null;
+
 function renderSavedAddresses() {
   if (!savedAddresses.length) {
     savedAddressesWrap.hidden = true;
@@ -53,16 +55,20 @@ function renderSavedAddresses() {
   savedAddressesWrap.hidden = false;
   savedAddressesList.innerHTML = savedAddresses
     .map((a, idx) => {
-      const display = [a.building, a.room].filter(Boolean).join(", ");
+      const display = a.label === "Hostel" ? `Hostel - ${a.building}` : [a.building, a.room].filter(Boolean).join(", ");
       const isActive = state.location === display;
       return `
-        <button type="button" class="saved-addr-card ${isActive ? "active" : ""}" data-addr-idx="${idx}">
-          <div>
+        <div class="saved-addr-card ${isActive ? "active" : ""}" data-addr-idx="${idx}">
+          <div style="flex:1;min-width:0;">
             <span class="saved-addr-tag">${a.label}</span>
             <span class="saved-addr-text">${display}</span>
             ${a.landmark || a.phone ? `<span class="saved-addr-sub">${[a.landmark, a.phone].filter(Boolean).join(" · ")}</span>` : ""}
           </div>
-        </button>
+          <div class="saved-addr-actions">
+            <button type="button" class="addr-mini-btn" data-edit-addr="${idx}">Edit</button>
+            <button type="button" class="addr-mini-btn del" data-del-addr="${idx}">&times;</button>
+          </div>
+        </div>
       `;
     })
     .join("");
@@ -494,11 +500,15 @@ detectLiveLocBtn.addEventListener("click", () => {
 });
 
 toggleAddAddressBtn.addEventListener("click", () => {
+  editingAddressIdx = null;
+  addAddressForm.reset();
   addAddressForm.hidden = false;
   toggleAddAddressBtn.hidden = true;
 });
 
 cancelAddressBtn.addEventListener("click", () => {
+  editingAddressIdx = null;
+  addAddressForm.reset();
   addAddressForm.hidden = true;
   toggleAddAddressBtn.hidden = false;
 });
@@ -546,11 +556,15 @@ addAddressForm.addEventListener("submit", (e) => {
     display = [building, room].filter(Boolean).join(", ");
   }
 
-  savedAddresses.unshift(entry);
+  if (editingAddressIdx !== null && savedAddresses[editingAddressIdx]) {
+    savedAddresses[editingAddressIdx] = entry;
+  } else {
+    savedAddresses.unshift(entry);
+  }
+  editingAddressIdx = null;
   localStorage.setItem("buzzzin_addresses_v1", JSON.stringify(savedAddresses));
 
-  state.location = display;
-  selectedLocation.textContent = display;
+  setActiveLocation(display);
 
   addAddressForm.reset();
   addAddressForm.hidden = true;
@@ -561,13 +575,46 @@ addAddressForm.addEventListener("submit", (e) => {
 });
 
 savedAddressesList.addEventListener("click", (e) => {
+  const editBtn = e.target.closest("[data-edit-addr]");
+  if (editBtn) {
+    const idx = Number(editBtn.dataset.editAddr);
+    const addr = savedAddresses[idx];
+    if (!addr) return;
+    editingAddressIdx = idx;
+    activeAddressLabel = addr.label || "Hostel";
+    addrLabelPills.querySelectorAll(".addr-pill").forEach((p) => {
+      p.classList.toggle("active", p.dataset.label === activeAddressLabel);
+    });
+    syncAddressMode();
+    if (activeAddressLabel === "Hostel") {
+      document.getElementById("hostelGate").value = addr.building || "";
+      document.getElementById("hostelPhone").value = addr.phone || "";
+    } else {
+      document.getElementById("addrBuilding").value = addr.building || "";
+      document.getElementById("addrRoom").value = addr.room || "";
+      document.getElementById("addrPhone").value = addr.phone || "";
+      document.getElementById("addrLandmark").value = addr.landmark || "";
+    }
+    addAddressForm.hidden = false;
+    toggleAddAddressBtn.hidden = true;
+    return;
+  }
+
+  const delBtn = e.target.closest("[data-del-addr]");
+  if (delBtn) {
+    const idx = Number(delBtn.dataset.delAddr);
+    savedAddresses.splice(idx, 1);
+    localStorage.setItem("buzzzin_addresses_v1", JSON.stringify(savedAddresses));
+    renderSavedAddresses();
+    return;
+  }
+
   const card = e.target.closest(".saved-addr-card");
   if (!card) return;
   const addr = savedAddresses[Number(card.dataset.addrIdx)];
   if (!addr) return;
   const display = addr.label === "Hostel" ? `Hostel - ${addr.building}` : [addr.building, addr.room].filter(Boolean).join(", ");
-  state.location = display;
-  selectedLocation.textContent = display;
+  setActiveLocation(display);
   renderSavedAddresses();
   locationModal.hidden = true;
 });

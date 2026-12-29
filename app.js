@@ -1576,7 +1576,13 @@ function renderTrackOrderPage() {
     <div class="track-card">
       <span class="track-card-title">Items Ordered</span>
       <div class="track-items-list">${itemsRowsHtml}</div>
-      <div class="order-history-meta">${o.location || "Campus"} &middot; <strong>COD Total: ₹${o.total}</strong></div>
+      <div class="track-total-row">
+        <div>
+          <div class="track-total-label">Total</div>
+          <div class="track-payment-mode">Cash on Delivery (COD)</div>
+        </div>
+        <div class="track-total-amount">₹${o.total}</div>
+      </div>
     </div>
   `;
 

@@ -925,7 +925,7 @@ cancelProfileBtn.addEventListener("click", () => {
   profileForm.hidden = true;
 });
 
-profileForm.addEventListener("submit", (e) => {
+profileForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   userProfile = {
     name: document.getElementById("profName").value.trim() || "Student",
@@ -933,9 +933,10 @@ profileForm.addEventListener("submit", (e) => {
     phone: document.getElementById("profPhone").value.trim()
   };
   localStorage.setItem("buzzzin_profile_v1", JSON.stringify(userProfile));
-  syncProfileToSupabase();
   profileForm.hidden = true;
   renderProfile();
+  const synced = await syncProfileToSupabase();
+  showToast(synced ? "Profile saved to database" : "Profile saved locally");
 });
 
 profileChangeLocBtn.addEventListener("click", () => {
@@ -983,11 +984,11 @@ const SUPABASE_KEY = "sb_publishable_acr06Qz1aUepJC3q-Kun9w_KomC6Flr";
 const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
 
 async function syncProfileToSupabase() {
-  if (!sb) return;
+  if (!sb) return false;
   try {
     const { data: { user } } = await sb.auth.getUser();
-    if (!user) return;
-    await sb.from("profiles").upsert({
+    if (!user) return false;
+    const { error } = await sb.from("profiles").upsert({
       id: user.id,
       email: userProfile.email || user.email,
       full_name: userProfile.name,
@@ -995,7 +996,10 @@ async function syncProfileToSupabase() {
       default_address: state.location,
       updated_at: new Date().toISOString()
     });
-  } catch (_) {}
+    return !error;
+  } catch (_) {
+    return false;
+  }
 }
 
 async function saveOrderToSupabase(entries, itemTotal, note) {

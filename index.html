@@ -303,6 +303,19 @@
       </button>
     </nav>
 
+    <!-- Variant / Flavour Picker Bottom Sheet -->
+    <div class="sheet-backdrop" id="variantModal" hidden>
+      <div class="bottom-sheet" role="dialog" aria-modal="true" aria-labelledby="variantSheetTitle">
+        <div class="sheet-handle"></div>
+        <div class="sheet-header">
+          <h3 id="variantSheetTitle">Select option</h3>
+          <button class="sheet-close" id="closeVariantModal" type="button" aria-label="Close">&times;</button>
+        </div>
+        <p class="sheet-sub" id="variantSheetSub">Choose pack size or flavour</p>
+        <div class="variant-sheet-list" id="variantSheetList"></div>
+      </div>
+    </div>
+
     <!-- Live Location Bottom Sheet -->
     <div class="sheet-backdrop" id="locationModal" hidden>
       <div class="bottom-sheet" role="dialog" aria-modal="true" aria-labelledby="locSheetTitle">

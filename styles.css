@@ -545,19 +545,104 @@ body {
   margin-bottom: 6px;
 }
 
-.variant-select {
+.variant-pill-btn {
   width: 100%;
-  height: 28px;
-  border-radius: 6px;
+  height: 30px;
+  border-radius: 8px;
   border: 1px solid var(--border);
-  background: #f9fafb;
+  background: var(--bg-app);
   font-family: inherit;
   font-size: 11px;
   font-weight: 600;
   color: var(--ink);
-  padding: 0 6px;
+  padding: 0 8px;
   margin-bottom: 8px;
   cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.12s ease;
+}
+
+.variant-pill-btn:active {
+  transform: scale(0.97);
+}
+
+.variant-pill-btn:hover {
+  border-color: var(--green);
+}
+
+.variant-pill-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.variant-pill-chevron {
+  color: var(--green);
+  flex-shrink: 0;
+}
+
+.variant-sheet-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.variant-option-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.variant-option-row.active {
+  border-color: var(--green);
+  background: var(--green-soft);
+}
+
+.variant-option-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.variant-option-thumb {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  border: 1px solid var(--border-light);
+  background: #ffffff;
+  object-fit: contain;
+  padding: 3px;
+  flex-shrink: 0;
+}
+
+.variant-option-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.variant-option-price {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--green);
+  margin-top: 2px;
+}
+
+[data-theme="dark"] .variant-option-price {
+  color: #34d399;
 }
 
 .badge-18 {

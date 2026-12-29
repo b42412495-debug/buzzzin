@@ -169,11 +169,10 @@ function productCardHtml(item) {
 
   const variantHtml =
     item.variants && item.variants.length > 0
-      ? `<select class="variant-select" data-product-id="${item.id}" aria-label="Select option for ${item.name}">
-           ${item.variants
-             .map((v, i) => `<option value="${i}" ${(state.selectedVariant[item.id] || 0) === i ? "selected" : ""}>${v.label}</option>`)
-             .join("")}
-         </select>`
+      ? `<button type="button" class="variant-pill-btn" data-open-variant="${item.id}" aria-label="Select option for ${item.name}">
+           <span class="variant-pill-text">${label}</span>
+           <svg class="variant-pill-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+         </button>`
       : `<div class="product-unit">${label}</div>`;
 
   return `
@@ -376,28 +375,104 @@ function showToast(title, msg = "") {
   }, 3000);
 }
 
+const variantModal = document.getElementById("variantModal");
+const closeVariantModal = document.getElementById("closeVariantModal");
+const variantSheetTitle = document.getElementById("variantSheetTitle");
+const variantSheetSub = document.getElementById("variantSheetSub");
+const variantSheetList = document.getElementById("variantSheetList");
+let activeVariantProductId = null;
+
+function openVariantModal(productId) {
+  const item = PRODUCTS.find((p) => p.id === productId);
+  if (!item || !item.variants) return;
+  activeVariantProductId = productId;
+  variantSheetTitle.textContent = item.name;
+  variantSheetSub.textContent = `${item.variants.length} options available`;
+  renderVariantModal();
+  variantModal.hidden = false;
+}
+
+function renderVariantModal() {
+  if (!activeVariantProductId) return;
+  const item = PRODUCTS.find((p) => p.id === activeVariantProductId);
+  if (!item || !item.variants) return;
+  const selectedIdx = state.selectedVariant[item.id] || 0;
+
+  variantSheetList.innerHTML = item.variants
+    .map((v, idx) => {
+      const key = `${item.id}::${idx}`;
+      const qty = state.cart[key] || 0;
+      const thumb = v.image || item.image || "assets/products/p1.jpg";
+      const actionHtml =
+        qty === 0
+          ? `<button class="add-btn" data-action="add" data-key="${key}" type="button">ADD</button>`
+          : `<div class="qty-stepper">
+               <button data-action="dec" data-key="${key}" type="button" aria-label="Decrease">&minus;</button>
+               <span>${qty}</span>
+               <button data-action="inc" data-key="${key}" type="button" aria-label="Increase">+</button>
+             </div>`;
+      return `
+        <div class="variant-option-row ${selectedIdx === idx ? "active" : ""}" data-pick-variant="${idx}">
+          <div class="variant-option-left">
+            <img class="variant-option-thumb" src="${thumb}" alt="${v.label}" />
+            <div>
+              <span class="variant-option-label">${v.label}</span>
+              <span class="variant-option-price">₹${v.price}</span>
+            </div>
+          </div>
+          ${actionHtml}
+        </div>
+      `;
+    })
+    .join("");
+}
+
+closeVariantModal.addEventListener("click", () => {
+  variantModal.hidden = true;
+  activeVariantProductId = null;
+});
+
+variantModal.addEventListener("click", (e) => {
+  if (e.target === variantModal) {
+    variantModal.hidden = true;
+    activeVariantProductId = null;
+  }
+});
+
+variantSheetList.addEventListener("click", (e) => {
+  const actionBtn = e.target.closest("button[data-action]");
+  if (actionBtn) {
+    const key = actionBtn.dataset.key;
+    const idx = Number(key.split("::")[1]) || 0;
+    state.selectedVariant[activeVariantProductId] = idx;
+    adjustCart(key, actionBtn.dataset.action === "dec" ? -1 : 1);
+    renderVariantModal();
+    return;
+  }
+  const row = e.target.closest("[data-pick-variant]");
+  if (row) {
+    state.selectedVariant[activeVariantProductId] = Number(row.dataset.pickVariant);
+    renderAll();
+    renderCategoryPage();
+    renderVariantModal();
+  }
+});
+
 function handleCardClick(e) {
+  const varBtn = e.target.closest("button[data-open-variant]");
+  if (varBtn) {
+    openVariantModal(varBtn.dataset.openVariant);
+    return;
+  }
   const btn = e.target.closest("button[data-action]");
   if (!btn) return;
   adjustCart(btn.dataset.key, btn.dataset.action === "dec" ? -1 : 1);
-}
-
-function handleVariantChange(e) {
-  const sel = e.target.closest("select.variant-select");
-  if (!sel) return;
-  state.selectedVariant[sel.dataset.productId] = Number(sel.value);
-  renderAll();
-  renderCategoryPage();
 }
 
 productsGrid.addEventListener("click", handleCardClick);
 trendingRail.addEventListener("click", handleCardClick);
 catPageGrid.addEventListener("click", handleCardClick);
 cartItemsList.addEventListener("click", handleCardClick);
-
-productsGrid.addEventListener("change", handleVariantChange);
-trendingRail.addEventListener("change", handleVariantChange);
-catPageGrid.addEventListener("change", handleVariantChange);
 
 categoryGrid.addEventListener("click", (e) => {
   const tile = e.target.closest(".cat-tile");

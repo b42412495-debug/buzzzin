@@ -1588,6 +1588,43 @@ body {
   padding: 14px;
 }
 
+.edit-profile-page-body {
+  display: grid;
+  gap: 14px;
+}
+
+.edit-profile-field {
+  display: grid;
+  gap: 5px;
+}
+
+.edit-profile-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.edit-profile-addr-card {
+  margin-bottom: 0;
+}
+
+.edit-profile-addr-text {
+  display: grid;
+  text-align: left;
+  gap: 2px;
+}
+
+.edit-profile-addr-title {
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.edit-profile-addr-sub {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
 .order-status-pill {
   display: inline-block;
   font-size: 10.5px;

@@ -98,9 +98,12 @@ const profileAvatar = document.getElementById("profileAvatar");
 const profileDisplayName = document.getElementById("profileDisplayName");
 const profileDisplaySub = document.getElementById("profileDisplaySub");
 const editProfileToggleBtn = document.getElementById("editProfileToggleBtn");
+const editProfilePageOverlay = document.getElementById("editProfilePageOverlay");
+const closeEditProfilePage = document.getElementById("closeEditProfilePage");
+const editProfileCurrentAddr = document.getElementById("editProfileCurrentAddr");
+const editProfileChangeAddrBtn = document.getElementById("editProfileChangeAddrBtn");
 const profileForm = document.getElementById("profileForm");
 const cancelProfileBtn = document.getElementById("cancelProfileBtn");
-const profileLocText = document.getElementById("profileLocText");
 const profileChangeLocBtn = document.getElementById("profileChangeLocBtn");
 const profileOrdersList = document.getElementById("profileOrdersList");
 
@@ -535,6 +538,7 @@ async function reverseGeocode(lat, lng) {
 function setActiveLocation(locText) {
   state.location = locText;
   selectedLocation.textContent = locText;
+  if (editProfileCurrentAddr) editProfileCurrentAddr.textContent = locText;
   localStorage.setItem("buzzzin_last_loc_v1", locText);
   updateCartUI();
   if (!cartModal.hidden) renderCartModal();
@@ -839,7 +843,7 @@ function renderProfile() {
   profileDisplayName.textContent = name;
   const sub = [userProfile.phone, userProfile.email].filter(Boolean).join(" · ");
   profileDisplaySub.textContent = sub || "Tap Edit profile details below";
-  profileLocText.textContent = state.location;
+  if (editProfileCurrentAddr) editProfileCurrentAddr.textContent = state.location;
 }
 
 async function openOrdersPage() {
@@ -918,11 +922,20 @@ editProfileToggleBtn.addEventListener("click", () => {
   document.getElementById("profName").value = userProfile.name || "";
   document.getElementById("profEmail").value = userProfile.email || "";
   document.getElementById("profPhone").value = userProfile.phone || "";
-  profileForm.hidden = false;
+  if (editProfileCurrentAddr) editProfileCurrentAddr.textContent = state.location;
+  editProfilePageOverlay.hidden = false;
+});
+
+closeEditProfilePage.addEventListener("click", () => {
+  editProfilePageOverlay.hidden = true;
 });
 
 cancelProfileBtn.addEventListener("click", () => {
-  profileForm.hidden = true;
+  editProfilePageOverlay.hidden = true;
+});
+
+editProfileChangeAddrBtn.addEventListener("click", () => {
+  locationModal.hidden = false;
 });
 
 profileForm.addEventListener("submit", async (e) => {
@@ -933,7 +946,7 @@ profileForm.addEventListener("submit", async (e) => {
     phone: document.getElementById("profPhone").value.trim()
   };
   localStorage.setItem("buzzzin_profile_v1", JSON.stringify(userProfile));
-  profileForm.hidden = true;
+  editProfilePageOverlay.hidden = true;
   renderProfile();
   const synced = await syncProfileToSupabase();
   showToast(synced ? "Profile saved to database" : "Profile saved locally");

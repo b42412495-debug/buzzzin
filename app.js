@@ -735,7 +735,10 @@ try {
   orderHistory = JSON.parse(localStorage.getItem("buzzzin_orders_v1") || "[]");
 } catch (_) {}
 
-const ordersDrawer = document.getElementById("ordersDrawer");
+const ordersPageOverlay = document.getElementById("ordersPageOverlay");
+const closeOrdersPage = document.getElementById("closeOrdersPage");
+const ordersPageCount = document.getElementById("ordersPageCount");
+const ordersPageList = document.getElementById("ordersPageList");
 
 function renderProfile() {
   const name = userProfile.name && userProfile.name !== "Student" ? userProfile.name : "Your account";
@@ -743,25 +746,66 @@ function renderProfile() {
   const sub = [userProfile.phone, userProfile.email].filter(Boolean).join(" · ");
   profileDisplaySub.textContent = sub || "Tap Edit profile details below";
   profileLocText.textContent = state.location;
-
-  if (!orderHistory.length) {
-    profileOrdersList.innerHTML = `<p style="margin:0;font-size:12px;color:#6b7280;">No orders placed yet.</p>`;
-  } else {
-    profileOrdersList.innerHTML = orderHistory
-      .map(
-        (o) => `
-        <div class="order-history-card">
-          <div class="order-history-top">
-            <span>Order #${o.id} &middot; ${o.time}</span>
-            <span>₹${o.total}</span>
-          </div>
-          <div class="order-history-items">${o.items}</div>
-        </div>
-      `
-      )
-      .join("");
-  }
 }
+
+async function openOrdersPage() {
+  ordersPageOverlay.hidden = false;
+  let displayOrders = [...orderHistory];
+
+  if (sb) {
+    try {
+      const { data: { user } } = await sb.auth.getUser();
+      if (user) {
+        const { data } = await sb
+          .from("orders")
+          .select("id, items, grand_total, delivery_address, status, created_at")
+          .order("created_at", { ascending: false })
+          .limit(20);
+        if (data && data.length > 0) {
+          displayOrders = data.map((o) => ({
+            id: o.id.slice(0, 6).toUpperCase(),
+            items: (o.items || []).map((i) => `${i.name} x${i.qty}`).join(", "),
+            total: o.grand_total,
+            location: o.delivery_address,
+            status: o.status || "Placed",
+            time: new Date(o.created_at).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
+          }));
+        }
+      }
+    } catch (_) {}
+  }
+
+  ordersPageCount.textContent = `${displayOrders.length} order${displayOrders.length === 1 ? "" : "s"}`;
+
+  if (!displayOrders.length) {
+    ordersPageList.innerHTML = `
+      <div class="empty-state">
+        <p class="empty-title">No past orders yet</p>
+        <p class="empty-sub">Your placed orders will appear here.</p>
+      </div>
+    `;
+    return;
+  }
+
+  ordersPageList.innerHTML = displayOrders
+    .map(
+      (o) => `
+      <div class="order-history-card">
+        <div class="order-history-top">
+          <span>Order #${o.id}</span>
+          <span class="order-status-pill">${o.status || "Placed"}</span>
+        </div>
+        <div class="order-history-items">${o.items}</div>
+        <div class="order-history-meta">${o.time}${o.location ? ` &middot; ${o.location}` : ""} &middot; <strong>₹${o.total}</strong></div>
+      </div>
+    `
+    )
+    .join("");
+}
+
+closeOrdersPage.addEventListener("click", () => {
+  ordersPageOverlay.hidden = true;
+});
 
 passBtn.addEventListener("click", () => {
   renderProfile();
@@ -805,13 +849,8 @@ profileChangeLocBtn.addEventListener("click", () => {
   locationModal.hidden = false;
 });
 
-document.getElementById("pqOrdersBtn").addEventListener("click", () => {
-  ordersDrawer.hidden = !ordersDrawer.hidden;
-});
-
-document.getElementById("toggleOrdersSectionBtn").addEventListener("click", () => {
-  ordersDrawer.hidden = !ordersDrawer.hidden;
-});
+document.getElementById("pqOrdersBtn").addEventListener("click", openOrdersPage);
+document.getElementById("toggleOrdersSectionBtn").addEventListener("click", openOrdersPage);
 
 document.getElementById("pqHelpBtn").addEventListener("click", () => {
   showToast("Campus Support", "Available 7 AM – 9 PM");

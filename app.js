@@ -788,15 +788,18 @@ placeOrderBtn.addEventListener("click", () => {
 
   if (entries.length > 0) {
     const { fee: deliveryFee } = getDeliveryFeeInfo();
+    const deliveryOtp = String(Math.floor(1000 + Math.random() * 9000));
     orderHistory.unshift({
       id: `BZ${Date.now().toString().slice(-4)}`,
       items: itemSummary,
       total: total + deliveryFee + PLATFORM_FEE,
       location: state.location,
+      status: "Placed",
+      otp: deliveryOtp,
       time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
     });
     localStorage.setItem("buzzzin_orders_v1", JSON.stringify(orderHistory.slice(0, 10)));
-    saveOrderToSupabase(entries, total, note);
+    saveOrderToSupabase(entries, total, note, deliveryOtp);
   }
 
   state.cart = {};
@@ -856,7 +859,7 @@ async function openOrdersPage() {
       if (user) {
         const { data } = await sb
           .from("orders")
-          .select("id, items, grand_total, delivery_address, status, created_at")
+          .select("id, items, grand_total, delivery_address, status, delivery_otp, created_at")
           .order("created_at", { ascending: false })
           .limit(20);
         if (data && data.length > 0) {
@@ -866,6 +869,7 @@ async function openOrdersPage() {
             total: o.grand_total,
             location: o.delivery_address,
             status: o.status || "Placed",
+            otp: o.delivery_otp || "",
             time: new Date(o.created_at).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
           }));
         }
@@ -886,8 +890,13 @@ async function openOrdersPage() {
   }
 
   ordersPageList.innerHTML = displayOrders
-    .map(
-      (o) => `
+    .map((o) => {
+      const otpHtml = o.otp
+        ? o.status === "Delivered"
+          ? `<div class="order-otp-row verified">OTP Verified (${o.otp})</div>`
+          : `<div class="order-otp-row"><span>Delivery OTP: <strong>${o.otp}</strong></span><span class="order-otp-hint">Share with rider</span></div>`
+        : "";
+      return `
       <div class="order-history-card">
         <div class="order-history-top">
           <span>Order #${o.id}</span>
@@ -895,9 +904,10 @@ async function openOrdersPage() {
         </div>
         <div class="order-history-items">${o.items}</div>
         <div class="order-history-meta">${o.time}${o.location ? ` &middot; ${o.location}` : ""} &middot; <strong>₹${o.total}</strong></div>
+        ${otpHtml}
       </div>
-    `
-    )
+    `;
+    })
     .join("");
 }
 
@@ -1007,7 +1017,7 @@ async function syncProfileToSupabase() {
   }
 }
 
-async function saveOrderToSupabase(entries, itemTotal, note) {
+async function saveOrderToSupabase(entries, itemTotal, note, deliveryOtp) {
   if (!sb) return;
   try {
     const { data: { user } } = await sb.auth.getUser();
@@ -1026,6 +1036,7 @@ async function saveOrderToSupabase(entries, itemTotal, note) {
       grand_total: itemTotal + deliveryFee + PLATFORM_FEE,
       delivery_address: state.location,
       delivery_note: note,
+      delivery_otp: deliveryOtp,
       status: "Placed"
     });
   } catch (_) {}

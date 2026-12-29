@@ -34,6 +34,10 @@
           <span>Categories</span>
           <span class="nav-count" id="navCatCount">0</span>
         </button>
+        <button class="tab-btn" data-tab="orders" type="button">
+          <span>Live Orders</span>
+          <span class="nav-count" id="navOrdersCount">0</span>
+        </button>
       </nav>
 
       <div class="sidebar-footer">
@@ -77,6 +81,46 @@
         </div>
 
         <div id="categoriesList" class="card-grid"></div>
+      </section>
+
+      <!-- ORDERS TAB -->
+      <section id="ordersTab" class="tab-panel" hidden>
+        <div class="panel-header">
+          <div>
+            <h2>Live Student Orders</h2>
+            <p class="panel-sub">Track incoming orders, update delivery status, and verify 4-digit student OTP.</p>
+          </div>
+          <div class="header-actions">
+            <button id="refreshOrdersBtn" class="btn-secondary" type="button" hidden>Refresh</button>
+            <button id="adminSignOutBtn" class="btn-outline-danger" type="button" hidden>Sign Out</button>
+          </div>
+        </div>
+
+        <div id="adminAuthBox" class="admin-auth-card">
+          <h3>Admin Sign In Required</h3>
+          <p class="panel-sub">Sign in with your BuzzzIn admin email and password to view and manage live orders.</p>
+          <form id="adminLoginForm" class="admin-login-form">
+            <input type="email" id="adminLoginEmail" class="input-field" placeholder="Admin email" required />
+            <input type="password" id="adminLoginPassword" class="input-field" placeholder="Password" required />
+            <p id="adminLoginError" class="admin-login-error" hidden></p>
+            <button type="submit" class="btn-primary">Sign In to Orders</button>
+          </form>
+        </div>
+
+        <div id="adminOrdersWorkspace" hidden>
+          <div class="toolbar">
+            <input type="search" id="orderSearchInput" class="input-field" placeholder="Search order ID, student name, phone, or address..." />
+            <select id="orderStatusFilter" class="input-field select-compact">
+              <option value="all">All Statuses</option>
+              <option value="Placed">Placed</option>
+              <option value="Preparing">Preparing</option>
+              <option value="Out for Delivery">Out for Delivery</option>
+              <option value="Delivered">Delivered</option>
+            </select>
+          </div>
+
+          <div id="adminOrdersList" class="orders-grid"></div>
+        </div>
       </section>
     </main>
   </div>
@@ -185,6 +229,7 @@
 
   <div class="toast" id="adminToast" hidden>Saved!</div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="store-data.js"></script>
   <script src="admin.js"></script>
 </body>

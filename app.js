@@ -463,6 +463,30 @@ if (savedLastLoc) {
   selectedLocation.textContent = savedLastLoc;
 }
 
+async function ipLocationFallback() {
+  const providers = [
+    async () => {
+      const r = await fetch("https://ipwho.is/");
+      const d = await r.json();
+      if (!d || d.success === false) return null;
+      return [d.city, d.region].filter(Boolean).join(", ");
+    },
+    async () => {
+      const r = await fetch("https://ipapi.co/json/");
+      const d = await r.json();
+      if (!d || d.error) return null;
+      return [d.city, d.region].filter(Boolean).join(", ");
+    }
+  ];
+  for (const fn of providers) {
+    try {
+      const loc = await fn();
+      if (loc) return loc;
+    } catch (_) {}
+  }
+  return null;
+}
+
 detectLiveLocBtn.addEventListener("click", () => {
   if (!navigator.geolocation) {
     locStatus.textContent = "Geolocation is not supported by your browser.";
@@ -487,15 +511,26 @@ detectLiveLocBtn.addEventListener("click", () => {
         locationModal.hidden = true;
       }, 650);
     },
-    (err) => {
-      detectLiveLocBtn.disabled = false;
+    async (err) => {
       if (err && err.code === 1) {
+        detectLiveLocBtn.disabled = false;
         locStatus.textContent = "Location permission blocked. Allow location in browser settings or add your address below.";
+        return;
+      }
+      locStatus.textContent = "GPS unavailable, checking network location...";
+      const approx = await ipLocationFallback();
+      detectLiveLocBtn.disabled = false;
+      if (approx) {
+        setActiveLocation(approx);
+        locStatus.textContent = `Approximate location set: ${approx}`;
+        setTimeout(() => {
+          locationModal.hidden = true;
+        }, 700);
       } else {
         locStatus.textContent = "Could not detect location. Please add your address below.";
       }
     },
-    { enableHighAccuracy: false, maximumAge: 60000, timeout: 10000 }
+    { enableHighAccuracy: false, maximumAge: 60000, timeout: 8000 }
   );
 });
 

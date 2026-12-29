@@ -2127,7 +2127,49 @@ body,
 }
 
 .login-brand {
-  margin-bottom: 22px;
+  margin-bottom: 16px;
+}
+
+.auth-mode-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.auth-mode-btn {
+  padding: 9px 8px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border);
+  background: var(--bg-app);
+  color: var(--ink-secondary);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.auth-mode-btn span {
+  display: block;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink);
+  margin-top: 1px;
+}
+
+.auth-mode-btn.active {
+  border-color: var(--green);
+  background: var(--green-soft);
+}
+
+.auth-mode-btn.active span {
+  color: var(--green);
+}
+
+[data-theme="dark"] .auth-mode-btn.active span {
+  color: #34d399;
 }
 
 .login-logo {

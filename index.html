@@ -52,8 +52,39 @@
         <p class="login-sub">Campus Delivery &middot; 7 AM – 9 PM</p>
       </div>
 
+      <div class="auth-mode-switch" id="authModeSwitch">
+        <button type="button" class="auth-mode-btn active" data-auth-mode="signup">New to BuzzzIn? <span>Sign up</span></button>
+        <button type="button" class="auth-mode-btn" data-auth-mode="login">Already have account? <span>Login</span></button>
+      </div>
+
+      <!-- Existing User: Email + Password Login -->
+      <form id="existingLoginForm" class="login-form" hidden>
+        <div class="phone-input-group">
+          <input
+            type="email"
+            id="existingEmailInput"
+            class="phone-input"
+            placeholder="Enter your email"
+            autocomplete="email"
+            required
+          />
+        </div>
+        <div class="phone-input-group">
+          <input
+            type="password"
+            id="existingPasswordInput"
+            class="phone-input"
+            placeholder="Enter your password"
+            minlength="8"
+            required
+          />
+          <button type="button" id="toggleExistingPwBtn" class="pw-eye-btn">Show</button>
+        </div>
+        <p class="login-error" id="existingLoginError" hidden>Invalid email or password.</p>
+        <button type="submit" class="login-submit-btn">Login to BuzzzIn</button>
+      </form>
+
       <form id="loginForm" class="login-form">
-        <h2>Log in or Sign up</h2>
         <div class="phone-input-group">
           <input
             type="email"

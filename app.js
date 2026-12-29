@@ -1090,12 +1090,80 @@ function startOtpTimer() {
   }, 1000);
 }
 
+const authModeSwitch = document.getElementById("authModeSwitch");
+const existingLoginForm = document.getElementById("existingLoginForm");
+const existingEmailInput = document.getElementById("existingEmailInput");
+const existingPasswordInput = document.getElementById("existingPasswordInput");
+const existingLoginError = document.getElementById("existingLoginError");
+const toggleExistingPwBtn = document.getElementById("toggleExistingPwBtn");
+
+function setAuthMode(mode) {
+  authModeSwitch.querySelectorAll(".auth-mode-btn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.authMode === mode);
+  });
+  otpForm.hidden = true;
+  passwordForm.hidden = true;
+  if (mode === "login") {
+    loginForm.hidden = true;
+    existingLoginForm.hidden = false;
+  } else {
+    existingLoginForm.hidden = true;
+    loginForm.hidden = false;
+  }
+}
+
+authModeSwitch.addEventListener("click", (e) => {
+  const btn = e.target.closest(".auth-mode-btn");
+  if (!btn) return;
+  setAuthMode(btn.dataset.authMode);
+});
+
+toggleExistingPwBtn.addEventListener("click", () => {
+  const isPw = existingPasswordInput.type === "password";
+  existingPasswordInput.type = isPw ? "text" : "password";
+  toggleExistingPwBtn.textContent = isPw ? "Hide" : "Show";
+});
+
+existingLoginForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const email = existingEmailInput.value.trim();
+  const password = existingPasswordInput.value;
+  const btn = existingLoginForm.querySelector("button[type='submit']");
+  btn.disabled = true;
+  btn.textContent = "Logging in...";
+  existingLoginError.hidden = true;
+
+  try {
+    if (!sb) throw new Error("Auth service unavailable");
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) throw error;
+
+    localStorage.setItem("buzzzin_auth_email_v1", email);
+    userProfile.email = email;
+    if (data && data.user) {
+      const { data: prof } = await sb.from("profiles").select("full_name, phone").eq("id", data.user.id).maybeSingle();
+      if (prof) {
+        if (prof.full_name) userProfile.name = prof.full_name;
+        if (prof.phone) userProfile.phone = prof.phone;
+      }
+    }
+    localStorage.setItem("buzzzin_profile_v1", JSON.stringify(userProfile));
+    existingPasswordInput.value = "";
+    loginPageOverlay.hidden = true;
+    renderProfile();
+  } catch (err) {
+    existingLoginError.textContent = err.message || "Invalid email or password.";
+    existingLoginError.hidden = false;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Login to BuzzzIn";
+  }
+});
+
 function checkAuth() {
   const email = localStorage.getItem("buzzzin_auth_email_v1");
   if (!email) {
-    loginForm.hidden = false;
-    otpForm.hidden = true;
-    passwordForm.hidden = true;
+    setAuthMode("signup");
     loginPageOverlay.hidden = false;
   } else {
     loginPageOverlay.hidden = true;
@@ -1274,6 +1342,7 @@ logoutBtn.addEventListener("click", async () => {
 
   setTimeout(() => {
     logoutBreakOverlay.classList.add("fade-out");
+    setAuthMode("signup");
     loginPageOverlay.hidden = false;
     setTimeout(() => {
       logoutBreakOverlay.hidden = true;

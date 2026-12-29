@@ -1115,8 +1115,7 @@ const authLandingActions = document.getElementById("authLandingActions");
 const authFormCard = document.getElementById("authFormCard");
 const openLoginViewBtn = document.getElementById("openLoginViewBtn");
 const openSignupViewBtn = document.getElementById("openSignupViewBtn");
-const authLandingBackBtn = document.getElementById("authLandingBackBtn");
-const authTopTitle = document.getElementById("authTopTitle");
+const authTopBar = document.getElementById("authTopBar");
 const loginFlowHead = document.getElementById("loginFlowHead");
 const signupFlowHead = document.getElementById("signupFlowHead");
 const authBottomQuestion = document.getElementById("authBottomQuestion");
@@ -1148,7 +1147,7 @@ function setAuthMode(mode) {
   passwordForm.hidden = true;
 
   if (mode === "login") {
-    authTopTitle.hidden = true;
+    authTopBar.hidden = true;
     loginFlowHead.hidden = false;
     signupFlowHead.hidden = true;
     loginForm.hidden = true;
@@ -1156,7 +1155,7 @@ function setAuthMode(mode) {
     authBottomQuestion.textContent = "Don't have an account?";
     authBottomSwitchBtn.textContent = "Sign up";
   } else {
-    authTopTitle.hidden = false;
+    authTopBar.hidden = false;
     loginFlowHead.hidden = true;
     signupFlowHead.hidden = false;
     existingLoginForm.hidden = true;
@@ -1168,7 +1167,6 @@ function setAuthMode(mode) {
 
 openLoginViewBtn.addEventListener("click", () => setAuthMode("login"));
 openSignupViewBtn.addEventListener("click", () => setAuthMode("signup"));
-authLandingBackBtn.addEventListener("click", () => setAuthMode("landing"));
 authBottomSwitchBtn.addEventListener("click", () => {
   setAuthMode(currentAuthMode === "login" ? "signup" : "login");
 });

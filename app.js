@@ -78,14 +78,30 @@ const cartModal = document.getElementById("cartModal");
 const closeCartModal = document.getElementById("closeCartModal");
 const cartDropPoint = document.getElementById("cartDropPoint");
 const cartItemsList = document.getElementById("cartItemsList");
-const DELIVERY_FEE = 30;
 const PLATFORM_FEE = 10;
 
 const billSubtotal = document.getElementById("billSubtotal");
+const billDeliveryLabel = document.getElementById("billDeliveryLabel");
 const billDeliveryFee = document.getElementById("billDeliveryFee");
 const billPlatformFee = document.getElementById("billPlatformFee");
 const billGrandTotal = document.getElementById("billGrandTotal");
 const placeOrderBtn = document.getElementById("placeOrderBtn");
+
+function getDeliveryFeeInfo() {
+  const loc = (state.location || "").toLowerCase();
+  const matchedSaved = savedAddresses.find((a) => {
+    const disp = a.label === "Hostel" ? `Hostel - ${a.building}` : [a.building, a.room].filter(Boolean).join(", ");
+    return disp === state.location;
+  });
+
+  if ((matchedSaved && matchedSaved.label === "Hostel") || loc.startsWith("hostel")) {
+    return { fee: 20, label: "Delivery fee (Hostel)" };
+  }
+  if ((matchedSaved && matchedSaved.label === "PG / Flat") || loc.includes("pg") || loc.includes("flat")) {
+    return { fee: 30, label: "Delivery fee (PG / Flat)" };
+  }
+  return { fee: 35, label: "Delivery fee (Outside / Live)" };
+}
 
 const passBtn = document.getElementById("passBtn");
 const profileModal = document.getElementById("profileModal");
@@ -255,7 +271,8 @@ function updateCartUI() {
     }
   }
 
-  const grandTotal = totalQty > 0 ? totalAmount + DELIVERY_FEE + PLATFORM_FEE : 0;
+  const { fee: deliveryFee, label: deliveryLabel } = getDeliveryFeeInfo();
+  const grandTotal = totalQty > 0 ? totalAmount + deliveryFee + PLATFORM_FEE : 0;
 
   if (totalQty > 0) {
     floatingCartWrap.hidden = false;
@@ -266,7 +283,8 @@ function updateCartUI() {
   }
 
   billSubtotal.textContent = `₹${totalAmount}`;
-  billDeliveryFee.textContent = totalQty > 0 ? `₹${DELIVERY_FEE}` : "₹0";
+  billDeliveryLabel.textContent = deliveryLabel;
+  billDeliveryFee.textContent = totalQty > 0 ? `₹${deliveryFee}` : "₹0";
   billPlatformFee.textContent = totalQty > 0 ? `₹${PLATFORM_FEE}` : "₹0";
   billGrandTotal.textContent = `₹${grandTotal}`;
 }
@@ -455,6 +473,8 @@ function setActiveLocation(locText) {
   state.location = locText;
   selectedLocation.textContent = locText;
   localStorage.setItem("buzzzin_last_loc_v1", locText);
+  updateCartUI();
+  if (!cartModal.hidden) renderCartModal();
 }
 
 const savedLastLoc = localStorage.getItem("buzzzin_last_loc_v1");
@@ -690,10 +710,11 @@ placeOrderBtn.addEventListener("click", () => {
     .join(", ");
 
   if (entries.length > 0) {
+    const { fee: deliveryFee } = getDeliveryFeeInfo();
     orderHistory.unshift({
       id: `BZ${Date.now().toString().slice(-4)}`,
       items: itemSummary,
-      total: total + DELIVERY_FEE + PLATFORM_FEE,
+      total: total + deliveryFee + PLATFORM_FEE,
       location: state.location,
       time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
     });
@@ -913,13 +934,14 @@ async function saveOrderToSupabase(entries, itemTotal, note) {
       const info = resolveCartItem(key);
       return info ? { name: info.name, price: info.price, qty } : null;
     }).filter(Boolean);
+    const { fee: deliveryFee } = getDeliveryFeeInfo();
     await sb.from("orders").insert({
       user_id: user.id,
       items,
       item_total: itemTotal,
-      delivery_fee: DELIVERY_FEE,
+      delivery_fee: deliveryFee,
       platform_fee: PLATFORM_FEE,
-      grand_total: itemTotal + DELIVERY_FEE + PLATFORM_FEE,
+      grand_total: itemTotal + deliveryFee + PLATFORM_FEE,
       delivery_address: state.location,
       delivery_note: note,
       status: "Placed"

@@ -656,6 +656,10 @@ body {
   gap: 10px;
 }
 
+.admin-auth-card[hidden] {
+  display: none;
+}
+
 .admin-auth-card h3 {
   margin: 0;
   font-size: 16px;

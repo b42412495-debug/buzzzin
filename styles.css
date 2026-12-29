@@ -306,6 +306,60 @@ body {
   color: var(--green);
 }
 
+.track-items-list {
+  display: grid;
+  gap: 10px;
+  margin: 4px 0 6px;
+}
+
+.track-item-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.track-item-row:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.track-item-img {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.track-item-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.track-item-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.3;
+}
+
+.track-item-qty {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.track-item-price {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  flex-shrink: 0;
+}
+
 /* Zepto-inspired Midnight Campus Banner */
 .zepto-banner {
   background: linear-gradient(125deg, #2e0249 0%, #4c1d95 100%);

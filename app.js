@@ -789,9 +789,16 @@ placeOrderBtn.addEventListener("click", () => {
   if (entries.length > 0) {
     const { fee: deliveryFee } = getDeliveryFeeInfo();
     const deliveryOtp = String(Math.floor(1000 + Math.random() * 9000));
+    const rawItems = entries
+      .map(([key, qty]) => {
+        const info = resolveCartItem(key);
+        return info ? { name: info.name, price: info.price, qty, image: info.image } : null;
+      })
+      .filter(Boolean);
     orderHistory.unshift({
       id: `BZ${Date.now().toString().slice(-4)}`,
       items: itemSummary,
+      rawItems,
       total: total + deliveryFee + PLATFORM_FEE,
       location: state.location,
       status: "Placed",
@@ -1025,7 +1032,7 @@ async function saveOrderToSupabase(entries, itemTotal, note, deliveryOtp) {
     if (!user) return;
     const items = entries.map(([key, qty]) => {
       const info = resolveCartItem(key);
-      return info ? { name: info.name, price: info.price, qty } : null;
+      return info ? { name: info.name, price: info.price, qty, image: info.image } : null;
     }).filter(Boolean);
     const { fee: deliveryFee } = getDeliveryFeeInfo();
     await sb.from("orders").insert({
@@ -1506,6 +1513,16 @@ function renderTrackOrderMap(order) {
   }, 180);
 }
 
+function findProductImageByName(itemName) {
+  const clean = (itemName || "").toLowerCase();
+  const base = clean.split(" (")[0].trim();
+  const match = PRODUCTS.find((p) => {
+    const pName = p.name.toLowerCase();
+    return clean.startsWith(pName) || pName === base;
+  });
+  return match ? match.image : "assets/products/p1.jpg";
+}
+
 function renderTrackOrderPage() {
   if (!currentActiveOrder) return;
   const o = currentActiveOrder;
@@ -1516,6 +1533,35 @@ function renderTrackOrderPage() {
       : o.status === "Preparing"
       ? "Packing your order"
       : "Order placed · Waiting for rider";
+
+  const itemList = Array.isArray(o.rawItems) && o.rawItems.length > 0
+    ? o.rawItems
+    : (o.items || "").split(", ").filter(Boolean).map((str) => {
+        const m = str.match(/^(.*)\s+x(\d+)$/);
+        return {
+          name: m ? m[1] : str,
+          qty: m ? Number(m[2]) : 1,
+          price: null,
+          image: findProductImageByName(m ? m[1] : str)
+        };
+      });
+
+  const itemsRowsHtml = itemList
+    .map((item) => {
+      const img = item.image || findProductImageByName(item.name);
+      const lineTotal = item.price ? `₹${item.price * item.qty}` : "";
+      return `
+        <div class="track-item-row">
+          <img src="${img}" alt="${item.name}" class="track-item-img" />
+          <div class="track-item-info">
+            <div class="track-item-name">${item.name}</div>
+            <div class="track-item-qty">Qty: ${item.qty}</div>
+          </div>
+          ${lineTotal ? `<div class="track-item-price">${lineTotal}</div>` : ""}
+        </div>
+      `;
+    })
+    .join("");
 
   trackOrderDetails.innerHTML = `
     ${
@@ -1529,7 +1575,7 @@ function renderTrackOrderPage() {
     }
     <div class="track-card">
       <span class="track-card-title">Items Ordered</span>
-      <div class="order-history-items">${o.items}</div>
+      <div class="track-items-list">${itemsRowsHtml}</div>
       <div class="order-history-meta">${o.location || "Campus"} &middot; <strong>COD Total: ₹${o.total}</strong></div>
     </div>
   `;
@@ -1570,6 +1616,7 @@ async function refreshLiveOrderBanner() {
           activeOrder = {
             id: o.id.slice(0, 6).toUpperCase(),
             items: (o.items || []).map((i) => `${i.name} x${i.qty}`).join(", "),
+            rawItems: o.items || [],
             total: o.grand_total,
             location: o.delivery_address,
             status: o.status || "Placed",

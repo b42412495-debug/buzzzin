@@ -432,29 +432,64 @@ locationModal.addEventListener("click", (e) => {
   if (e.target === locationModal) locationModal.hidden = true;
 });
 
+async function reverseGeocode(lat, lng) {
+  try {
+    const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}`);
+    if (!res.ok) return null;
+    const data = await res.json();
+    const a = data.address || {};
+    const parts = [a.road || a.neighbourhood || a.suburb, a.city || a.town || a.village || a.state_district].filter(Boolean);
+    return parts.length ? parts.join(", ") : data.display_name || null;
+  } catch (_) {
+    return null;
+  }
+}
+
+function setActiveLocation(locText) {
+  state.location = locText;
+  selectedLocation.textContent = locText;
+  localStorage.setItem("buzzzin_last_loc_v1", locText);
+}
+
+const savedLastLoc = localStorage.getItem("buzzzin_last_loc_v1");
+if (savedLastLoc) {
+  state.location = savedLastLoc;
+  selectedLocation.textContent = savedLastLoc;
+}
+
 detectLiveLocBtn.addEventListener("click", () => {
   if (!navigator.geolocation) {
     locStatus.textContent = "Geolocation is not supported by your browser.";
     locStatus.hidden = false;
     return;
   }
+  detectLiveLocBtn.disabled = true;
   locStatus.textContent = "Detecting your live location...";
   locStatus.hidden = false;
+
   navigator.geolocation.getCurrentPosition(
-    (pos) => {
-      const lat = pos.coords.latitude.toFixed(4);
-      const lng = pos.coords.longitude.toFixed(4);
-      state.location = `Live (${lat}, ${lng})`;
-      selectedLocation.textContent = state.location;
-      locStatus.textContent = `Location set: ${lat}, ${lng}`;
+    async (pos) => {
+      const lat = pos.coords.latitude.toFixed(5);
+      const lng = pos.coords.longitude.toFixed(5);
+      locStatus.textContent = "Fetching address...";
+      const readable = await reverseGeocode(lat, lng);
+      const finalLoc = readable || `Live (${Number(lat).toFixed(4)}, ${Number(lng).toFixed(4)})`;
+      setActiveLocation(finalLoc);
+      locStatus.textContent = `Location set: ${finalLoc}`;
+      detectLiveLocBtn.disabled = false;
       setTimeout(() => {
         locationModal.hidden = true;
-      }, 600);
+      }, 650);
     },
-    () => {
-      locStatus.textContent = "Location permission denied. Enter your landmark below.";
+    (err) => {
+      detectLiveLocBtn.disabled = false;
+      if (err && err.code === 1) {
+        locStatus.textContent = "Location permission blocked. Allow location in browser settings or add your address below.";
+      } else {
+        locStatus.textContent = "Could not detect location. Please add your address below.";
+      }
     },
-    { enableHighAccuracy: true, timeout: 10000 }
+    { enableHighAccuracy: false, maximumAge: 60000, timeout: 10000 }
   );
 });
 

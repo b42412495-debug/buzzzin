@@ -608,6 +608,11 @@ addAddressForm.addEventListener("submit", (e) => {
   localStorage.setItem("buzzzin_addresses_v1", JSON.stringify(savedAddresses));
 
   setActiveLocation(display);
+  if (entry.phone) {
+    userProfile.phone = entry.phone;
+    localStorage.setItem("buzzzin_profile_v1", JSON.stringify(userProfile));
+  }
+  syncProfileToSupabase();
 
   addAddressForm.reset();
   addAddressForm.hidden = true;
@@ -658,6 +663,11 @@ savedAddressesList.addEventListener("click", (e) => {
   if (!addr) return;
   const display = addr.label === "Hostel" ? `Hostel - ${addr.building}` : [addr.building, addr.room].filter(Boolean).join(", ");
   setActiveLocation(display);
+  if (entry.phone) {
+    userProfile.phone = entry.phone;
+    localStorage.setItem("buzzzin_profile_v1", JSON.stringify(userProfile));
+  }
+  syncProfileToSupabase();
   renderSavedAddresses();
   locationModal.hidden = true;
 });
@@ -951,6 +961,7 @@ const otpBackBtn = document.getElementById("otpBackBtn");
 const otpTimerText = document.getElementById("otpTimerText");
 const resendOtpBtn = document.getElementById("resendOtpBtn");
 const pwPhoneDisplay = document.getElementById("pwPhoneDisplay");
+const loginPhoneInput = document.getElementById("loginPhoneInput");
 const loginPasswordInput = document.getElementById("loginPasswordInput");
 const pwError = document.getElementById("pwError");
 const pwBackBtn = document.getElementById("pwBackBtn");
@@ -1135,10 +1146,24 @@ loginPasswordInput.addEventListener("input", () => {
   pwError.hidden = true;
 });
 
+if (loginPhoneInput) {
+  loginPhoneInput.addEventListener("input", () => {
+    loginPhoneInput.value = loginPhoneInput.value.replace(/\D/g, "").slice(0, 10);
+    pwError.hidden = true;
+  });
+}
+
 passwordForm.addEventListener("submit", async (e) => {
   e.preventDefault();
+  const phoneDigits = loginPhoneInput ? loginPhoneInput.value.replace(/\D/g, "") : "";
+  if (loginPhoneInput && phoneDigits.length !== 10) {
+    pwError.textContent = "Please enter a valid 10-digit phone number.";
+    pwError.hidden = false;
+    return;
+  }
   const pw = loginPasswordInput.value;
   if (pw.length < 8) {
+    pwError.textContent = "Password must be at least 8 characters.";
     pwError.hidden = false;
     return;
   }
@@ -1147,8 +1172,10 @@ passwordForm.addEventListener("submit", async (e) => {
   }
   localStorage.setItem("buzzzin_auth_email_v1", pendingEmail);
   userProfile.email = pendingEmail;
+  if (phoneDigits) userProfile.phone = phoneDigits;
   localStorage.setItem("buzzzin_profile_v1", JSON.stringify(userProfile));
   syncProfileToSupabase();
+  if (loginPhoneInput) loginPhoneInput.value = "";
   loginPasswordInput.value = "";
   passwordForm.hidden = true;
   loginForm.hidden = false;

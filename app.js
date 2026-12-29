@@ -88,19 +88,7 @@ const billGrandTotal = document.getElementById("billGrandTotal");
 const placeOrderBtn = document.getElementById("placeOrderBtn");
 
 function getDeliveryFeeInfo() {
-  const loc = (state.location || "").toLowerCase();
-  const matchedSaved = savedAddresses.find((a) => {
-    const disp = a.label === "Hostel" ? `Hostel - ${a.building}` : [a.building, a.room].filter(Boolean).join(", ");
-    return disp === state.location;
-  });
-
-  if ((matchedSaved && matchedSaved.label === "Hostel") || loc.startsWith("hostel")) {
-    return { fee: 20, label: "Delivery fee (Hostel)" };
-  }
-  if ((matchedSaved && matchedSaved.label === "PG / Flat") || loc.includes("pg") || loc.includes("flat")) {
-    return { fee: 30, label: "Delivery fee (PG / Flat)" };
-  }
-  return { fee: 35, label: "Delivery fee (Outside / Live)" };
+  return { fee: 20, label: "Delivery fee" };
 }
 
 const passBtn = document.getElementById("passBtn");

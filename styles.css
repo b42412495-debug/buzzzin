@@ -2168,7 +2168,7 @@ body,
   position: fixed;
   inset: 0;
   z-index: 150;
-  background: linear-gradient(125deg, #fdfef8 0%, #f4fae6 52%, #daf0a2 100%);
+  background: linear-gradient(125deg, #ffffff 0%, #ecfdf5 50%, #bbf7d0 100%);
   display: flex;
   align-items: stretch;
   justify-content: center;
@@ -2190,7 +2190,7 @@ body,
   max-width: 430px;
   margin: 0 auto;
   pointer-events: none;
-  color: #3f6212;
+  color: #0c831f;
   opacity: 0.08;
 }
 
@@ -2277,13 +2277,22 @@ body,
   font-weight: 700;
   color: #ffffff;
   cursor: pointer;
-  background: linear-gradient(90deg, #5c7c29 0%, #6d8f34 100%);
-  box-shadow: 0 8px 20px rgba(74, 107, 29, 0.22);
+  background: linear-gradient(90deg, #0c831f 0%, #16a34a 100%);
+  box-shadow: 0 8px 20px rgba(12, 131, 31, 0.24);
   transition: transform 0.12s ease, filter 0.15s ease;
 }
 
 .auth-pill-btn.secondary {
-  background: linear-gradient(90deg, #4b6b1d 0%, #5c7c29 100%);
+  background: #ffffff;
+  color: #0c831f;
+  border: 1.5px solid #bbf7d0;
+  box-shadow: 0 6px 16px rgba(12, 131, 31, 0.08);
+}
+
+[data-theme="dark"] .auth-pill-btn.secondary {
+  background: rgba(255, 255, 255, 0.08);
+  color: #86efac;
+  border-color: rgba(134, 239, 172, 0.35);
 }
 
 .auth-pill-btn:active {

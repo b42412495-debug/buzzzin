@@ -799,7 +799,8 @@ placeOrderBtn.addEventListener("click", () => {
       time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
     });
     localStorage.setItem("buzzzin_orders_v1", JSON.stringify(orderHistory.slice(0, 10)));
-    saveOrderToSupabase(entries, total, note, deliveryOtp);
+    saveOrderToSupabase(entries, total, note, deliveryOtp).then(() => refreshLiveOrderBanner());
+    refreshLiveOrderBanner();
   }
 
   state.cart = {};
@@ -1464,6 +1465,86 @@ async function syncCatalogFromSupabase() {
 }
 
 syncCatalogFromSupabase();
+
+const liveOrderBanner = document.getElementById("liveOrderBanner");
+let liveOrderPollTimer = null;
+
+async function refreshLiveOrderBanner() {
+  if (!liveOrderBanner) return;
+  let activeOrder = null;
+
+  if (sb) {
+    try {
+      const { data: { user } } = await sb.auth.getUser();
+      if (user) {
+        const { data } = await sb
+          .from("orders")
+          .select("id, items, grand_total, delivery_address, status, delivery_otp, created_at")
+          .neq("status", "Delivered")
+          .order("created_at", { ascending: false })
+          .limit(1);
+        if (data && data.length > 0) {
+          const o = data[0];
+          activeOrder = {
+            id: o.id.slice(0, 6).toUpperCase(),
+            items: (o.items || []).map((i) => `${i.name} x${i.qty}`).join(", "),
+            total: o.grand_total,
+            location: o.delivery_address,
+            status: o.status || "Placed",
+            otp: o.delivery_otp || ""
+          };
+        } else {
+          // All cloud orders delivered -> clear any pending local banner
+          orderHistory = orderHistory.map((o) => (o.status !== "Delivered" ? { ...o, status: "Delivered" } : o));
+          localStorage.setItem("buzzzin_orders_v1", JSON.stringify(orderHistory));
+        }
+      }
+    } catch (_) {}
+  }
+
+  if (!activeOrder && !sb) {
+    activeOrder = orderHistory.find((o) => o.status && o.status !== "Delivered") || null;
+  } else if (!activeOrder) {
+    // Fallback for dev mode without active Supabase session
+    const hasSession = sb ? Boolean((await sb.auth.getSession()).data?.session) : false;
+    if (!hasSession) {
+      activeOrder = orderHistory.find((o) => o.status && o.status !== "Delivered") || null;
+    }
+  }
+
+  if (!activeOrder) {
+    liveOrderBanner.hidden = true;
+    liveOrderBanner.innerHTML = "";
+    return;
+  }
+
+  const statusText =
+    activeOrder.status === "Out for Delivery"
+      ? "Rider is on the way!"
+      : activeOrder.status === "Preparing"
+      ? "Packing your order"
+      : "Order Placed · Waiting for rider";
+
+  liveOrderBanner.innerHTML = `
+    <div class="live-order-top">
+      <span class="live-order-status"><span class="live-pulse-dot"></span>${statusText}</span>
+      ${activeOrder.otp ? `<span class="live-order-otp-badge">OTP: ${activeOrder.otp}</span>` : ""}
+    </div>
+    <div class="live-order-items">Order #${activeOrder.id} &middot; ${activeOrder.items}</div>
+    <div class="live-order-meta">${activeOrder.location || "Campus"} &middot; COD ₹${activeOrder.total} &middot; Share OTP with rider</div>
+  `;
+  liveOrderBanner.hidden = false;
+}
+
+if (sb) {
+  sb.channel("student-live-order")
+    .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, () => {
+      refreshLiveOrderBanner();
+    })
+    .subscribe();
+}
+liveOrderPollTimer = setInterval(refreshLiveOrderBanner, 8000);
+refreshLiveOrderBanner();
 
 // Dismiss writing-animation splash loader
 const splashLoader = document.getElementById("splashLoader");

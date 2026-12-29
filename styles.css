@@ -1432,6 +1432,40 @@ body {
   color: var(--ink-secondary);
 }
 
+.theme-switch-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.theme-switch {
+  width: 44px;
+  height: 24px;
+  border-radius: 999px;
+  background: #d1d5db;
+  padding: 2px;
+  display: inline-flex;
+  align-items: center;
+  transition: background-color 0.22s ease;
+}
+
+.theme-switch-knob {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-theme="dark"] .theme-switch {
+  background: var(--green);
+}
+
+[data-theme="dark"] .theme-switch-knob {
+  transform: translateX(20px);
+}
+
 .profile-orders-box {
   background: var(--surface);
   border: 1px solid var(--border-light);

@@ -1064,6 +1064,9 @@ const togglePwBtn = document.getElementById("togglePwBtn");
 const logoutBtn = document.getElementById("logoutBtn");
 const otpBannerText = document.getElementById("otpBannerText");
 const demoOtpCode = document.getElementById("demoOtpCode");
+// Toggle to true when ready to re-enable Email OTP verification
+const REQUIRE_EMAIL_OTP = false;
+
 let pendingEmail = "";
 let fallbackOtp = "";
 let otpCountdown = null;
@@ -1257,10 +1260,19 @@ loginForm.addEventListener("submit", async (e) => {
       userProfile.name = fullName;
       localStorage.setItem("buzzzin_profile_v1", JSON.stringify(userProfile));
     }
-    await sendSupabaseOtp(email);
+
     pendingEmail = email;
-    otpEmailDisplay.textContent = email;
     pwPhoneDisplay.textContent = email;
+
+    if (!REQUIRE_EMAIL_OTP) {
+      loginForm.hidden = true;
+      passwordForm.hidden = false;
+      if (loginPhoneInput) loginPhoneInput.focus();
+      return;
+    }
+
+    await sendSupabaseOtp(email);
+    otpEmailDisplay.textContent = email;
     startOtpTimer();
     loginOtpInput.value = "";
     otpError.hidden = true;
@@ -1272,7 +1284,7 @@ loginForm.addEventListener("submit", async (e) => {
     loginError.hidden = false;
   } finally {
     submitBtn.disabled = false;
-    submitBtn.textContent = "Send Email OTP";
+    submitBtn.textContent = "Sign Up";
   }
 });
 
@@ -1339,7 +1351,11 @@ otpForm.addEventListener("submit", async (e) => {
 
 pwBackBtn.addEventListener("click", () => {
   passwordForm.hidden = true;
-  otpForm.hidden = false;
+  if (REQUIRE_EMAIL_OTP) {
+    otpForm.hidden = false;
+  } else {
+    loginForm.hidden = false;
+  }
   pwError.hidden = true;
 });
 
@@ -1375,7 +1391,11 @@ passwordForm.addEventListener("submit", async (e) => {
     return;
   }
   if (sb) {
-    await sb.auth.updateUser({ password: pw }).catch(() => {});
+    if (REQUIRE_EMAIL_OTP) {
+      await sb.auth.updateUser({ password: pw }).catch(() => {});
+    } else {
+      await sb.auth.signUp({ email: pendingEmail, password: pw }).catch(() => {});
+    }
   }
   localStorage.setItem("buzzzin_auth_email_v1", pendingEmail);
   userProfile.email = pendingEmail;

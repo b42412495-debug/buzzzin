@@ -696,10 +696,6 @@ document.getElementById("toggleOrdersSectionBtn").addEventListener("click", () =
   ordersDrawer.hidden = !ordersDrawer.hidden;
 });
 
-document.getElementById("pqWalletBtn").addEventListener("click", () => {
-  showToast("BuzzzIn Wallet", "Balance: ₹0");
-});
-
 document.getElementById("pqHelpBtn").addEventListener("click", () => {
   showToast("Campus Support", "Available 7 AM – 9 PM");
 });

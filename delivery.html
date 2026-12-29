@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BuzzzIn Rider — Delivery Partner</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="delivery.css" />
+</head>
+<body>
+  <div class="rider-shell">
+    <header class="rider-header">
+      <div class="rider-brand">
+        <img src="assets/logo.svg" alt="BuzzzIn" width="32" height="32" />
+        <div>
+          <h1>Buzzz<span>In</span> Rider</h1>
+          <p id="riderStatusText">Offline</p>
+        </div>
+      </div>
+      <div class="rider-header-actions">
+        <button id="riderRefreshBtn" class="btn-outline" type="button" hidden>Refresh</button>
+        <button id="riderSignOutBtn" class="btn-danger-outline" type="button" hidden>Sign Out</button>
+      </div>
+    </header>
+
+    <!-- Rider Sign In -->
+    <section id="riderAuthSection" class="rider-auth-card">
+      <h2>Delivery Partner Sign In</h2>
+      <p>Sign in to receive live order alerts, accept deliveries, and verify customer 4-digit OTPs.</p>
+      <form id="riderLoginForm" class="rider-login-form">
+        <input type="email" id="riderEmailInput" class="rider-input" placeholder="Rider / Admin email" required />
+        <input type="password" id="riderPasswordInput" class="rider-input" placeholder="Password" required />
+        <p id="riderLoginError" class="rider-error" hidden></p>
+        <button type="submit" class="btn-green">Go Online</button>
+      </form>
+    </section>
+
+    <!-- Active Rider Workspace -->
+    <main id="riderWorkspace" class="rider-main" hidden>
+      <div class="rider-tabs" role="tablist">
+        <button class="rider-tab active" data-rider-tab="new" type="button">
+          New Orders <span class="tab-badge" id="newCountBadge">0</span>
+        </button>
+        <button class="rider-tab" data-rider-tab="active" type="button">
+          Active <span class="tab-badge" id="activeCountBadge">0</span>
+        </button>
+        <button class="rider-tab" data-rider-tab="done" type="button">
+          Delivered <span class="tab-badge" id="doneCountBadge">0</span>
+        </button>
+      </div>
+
+      <div id="riderOrdersList" class="rider-orders-list"></div>
+    </main>
+  </div>
+
+  <!-- Incoming New Order Pop-up Modal -->
+  <div class="new-order-popup-overlay" id="newOrderPopup" hidden>
+    <div class="new-order-popup-card" role="dialog" aria-modal="true" aria-labelledby="popupTitle">
+      <div class="popup-pulse-badge">NEW ORDER ALERT</div>
+      <h2 id="popupTitle">Order #<span id="popupOrderId">----</span></h2>
+      <div class="popup-cod">Collect COD: <strong>₹<span id="popupTotal">0</span></strong></div>
+      <div class="popup-info-box">
+        <div><strong>Customer:</strong> <span id="popupStudent">Student</span></div>
+        <div><strong>Address:</strong> <span id="popupAddress">Live Location</span></div>
+        <div id="popupNoteRow" hidden><strong>Note:</strong> <span id="popupNote"></span></div>
+        <div class="popup-items" id="popupItems"></div>
+      </div>
+      <div class="popup-actions">
+        <button type="button" id="popupDismissBtn" class="btn-outline">Later</button>
+        <button type="button" id="popupAcceptBtn" class="btn-green">Accept Order</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="rider-toast" id="riderToast" hidden></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="delivery.js"></script>
+</body>
+</html>

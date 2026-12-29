@@ -378,16 +378,15 @@ function renderAdminOrders() {
           <div class="admin-order-actions">
             ${
               isDelivered
-                ? `<span class="admin-order-meta">Delivered &middot; OTP (${o.delivery_otp || "----"}) verified</span>`
+                ? `<span class="admin-order-meta">Delivered &middot; OTP verified</span>`
                 : `
                   <select class="admin-status-select" data-status-select="${o.id}">
                     <option value="Placed" ${o.status === "Placed" ? "selected" : ""}>Placed</option>
                     <option value="Preparing" ${o.status === "Preparing" ? "selected" : ""}>Preparing</option>
                     <option value="Out for Delivery" ${o.status === "Out for Delivery" ? "selected" : ""}>Out for Delivery</option>
+                    <option value="Delivered" ${o.status === "Delivered" ? "selected" : ""}>Delivered</option>
                   </select>
                   <button type="button" class="btn-secondary btn-sm" data-update-status="${o.id}">Update</button>
-                  <input type="text" maxlength="4" inputmode="numeric" class="admin-otp-input" placeholder="4-digit OTP" data-otp-input="${o.id}" />
-                  <button type="button" class="btn-primary btn-sm" data-verify-otp="${o.id}">Verify &amp; Deliver</button>
                 `
             }
           </div>
@@ -445,26 +444,6 @@ adminOrdersList.addEventListener("click", async (e) => {
       return;
     }
     showToast(`Status updated to ${nextStatus}`);
-    await loadAdminOrders();
-    return;
-  }
-
-  const verifyOrderId = e.target.dataset.verifyOtp;
-  if (verifyOrderId) {
-    const input = adminOrdersList.querySelector(`[data-otp-input="${verifyOrderId}"]`);
-    const entered = (input ? input.value : "").trim();
-    const order = cachedAdminOrders.find((o) => o.id === verifyOrderId);
-    if (!order) return;
-    if (entered.length !== 4 || entered !== String(order.delivery_otp)) {
-      showToast("Incorrect 4-digit OTP");
-      return;
-    }
-    const { error } = await adminSb.from("orders").update({ status: "Delivered" }).eq("id", verifyOrderId);
-    if (error) {
-      showToast(error.message);
-      return;
-    }
-    showToast("OTP verified! Order marked Delivered");
     await loadAdminOrders();
   }
 });
@@ -613,16 +592,15 @@ function renderAdminOrders() {
           <div class="admin-order-actions">
             ${
               isDelivered
-                ? `<span class="admin-order-meta">Delivered &middot; OTP (${o.delivery_otp || "----"}) verified</span>`
+                ? `<span class="admin-order-meta">Delivered &middot; OTP verified</span>`
                 : `
                   <select class="admin-status-select" data-status-select="${o.id}">
                     <option value="Placed" ${o.status === "Placed" ? "selected" : ""}>Placed</option>
                     <option value="Preparing" ${o.status === "Preparing" ? "selected" : ""}>Preparing</option>
                     <option value="Out for Delivery" ${o.status === "Out for Delivery" ? "selected" : ""}>Out for Delivery</option>
+                    <option value="Delivered" ${o.status === "Delivered" ? "selected" : ""}>Delivered</option>
                   </select>
                   <button type="button" class="btn-secondary btn-sm" data-update-status="${o.id}">Update</button>
-                  <input type="text" maxlength="4" inputmode="numeric" class="admin-otp-input" placeholder="4-digit OTP" data-otp-input="${o.id}" />
-                  <button type="button" class="btn-primary btn-sm" data-verify-otp="${o.id}">Verify &amp; Deliver</button>
                 `
             }
           </div>
@@ -680,26 +658,6 @@ adminOrdersList.addEventListener("click", async (e) => {
       return;
     }
     showToast(`Status updated to ${nextStatus}`);
-    await loadAdminOrders();
-    return;
-  }
-
-  const verifyOrderId = e.target.dataset.verifyOtp;
-  if (verifyOrderId) {
-    const input = adminOrdersList.querySelector(`[data-otp-input="${verifyOrderId}"]`);
-    const entered = (input ? input.value : "").trim();
-    const order = cachedAdminOrders.find((o) => o.id === verifyOrderId);
-    if (!order) return;
-    if (entered.length !== 4 || entered !== String(order.delivery_otp)) {
-      showToast("Incorrect 4-digit OTP");
-      return;
-    }
-    const { error } = await adminSb.from("orders").update({ status: "Delivered" }).eq("id", verifyOrderId);
-    if (error) {
-      showToast(error.message);
-      return;
-    }
-    showToast("OTP verified! Order marked Delivered");
     await loadAdminOrders();
   }
 });
@@ -843,16 +801,15 @@ function renderAdminOrders() {
           <div class="admin-order-actions">
             ${
               isDelivered
-                ? `<span class="admin-order-meta">Delivered &middot; OTP (${o.delivery_otp || "----"}) verified</span>`
+                ? `<span class="admin-order-meta">Delivered &middot; OTP verified</span>`
                 : `
                   <select class="admin-status-select" data-status-select="${o.id}">
                     <option value="Placed" ${o.status === "Placed" ? "selected" : ""}>Placed</option>
                     <option value="Preparing" ${o.status === "Preparing" ? "selected" : ""}>Preparing</option>
                     <option value="Out for Delivery" ${o.status === "Out for Delivery" ? "selected" : ""}>Out for Delivery</option>
+                    <option value="Delivered" ${o.status === "Delivered" ? "selected" : ""}>Delivered</option>
                   </select>
                   <button type="button" class="btn-secondary btn-sm" data-update-status="${o.id}">Update</button>
-                  <input type="text" maxlength="4" inputmode="numeric" class="admin-otp-input" placeholder="4-digit OTP" data-otp-input="${o.id}" />
-                  <button type="button" class="btn-primary btn-sm" data-verify-otp="${o.id}">Verify &amp; Deliver</button>
                 `
             }
           </div>
@@ -910,26 +867,6 @@ adminOrdersList.addEventListener("click", async (e) => {
       return;
     }
     showToast(`Status updated to ${nextStatus}`);
-    await loadAdminOrders();
-    return;
-  }
-
-  const verifyOrderId = e.target.dataset.verifyOtp;
-  if (verifyOrderId) {
-    const input = adminOrdersList.querySelector(`[data-otp-input="${verifyOrderId}"]`);
-    const entered = (input ? input.value : "").trim();
-    const order = cachedAdminOrders.find((o) => o.id === verifyOrderId);
-    if (!order) return;
-    if (entered.length !== 4 || entered !== String(order.delivery_otp)) {
-      showToast("Incorrect 4-digit OTP");
-      return;
-    }
-    const { error } = await adminSb.from("orders").update({ status: "Delivered" }).eq("id", verifyOrderId);
-    if (error) {
-      showToast(error.message);
-      return;
-    }
-    showToast("OTP verified! Order marked Delivered");
     await loadAdminOrders();
   }
 });
@@ -1077,16 +1014,15 @@ function renderAdminOrders() {
           <div class="admin-order-actions">
             ${
               isDelivered
-                ? `<span class="admin-order-meta">Delivered &middot; OTP (${o.delivery_otp || "----"}) verified</span>`
+                ? `<span class="admin-order-meta">Delivered &middot; OTP verified</span>`
                 : `
                   <select class="admin-status-select" data-status-select="${o.id}">
                     <option value="Placed" ${o.status === "Placed" ? "selected" : ""}>Placed</option>
                     <option value="Preparing" ${o.status === "Preparing" ? "selected" : ""}>Preparing</option>
                     <option value="Out for Delivery" ${o.status === "Out for Delivery" ? "selected" : ""}>Out for Delivery</option>
+                    <option value="Delivered" ${o.status === "Delivered" ? "selected" : ""}>Delivered</option>
                   </select>
                   <button type="button" class="btn-secondary btn-sm" data-update-status="${o.id}">Update</button>
-                  <input type="text" maxlength="4" inputmode="numeric" class="admin-otp-input" placeholder="4-digit OTP" data-otp-input="${o.id}" />
-                  <button type="button" class="btn-primary btn-sm" data-verify-otp="${o.id}">Verify &amp; Deliver</button>
                 `
             }
           </div>
@@ -1144,26 +1080,6 @@ adminOrdersList.addEventListener("click", async (e) => {
       return;
     }
     showToast(`Status updated to ${nextStatus}`);
-    await loadAdminOrders();
-    return;
-  }
-
-  const verifyOrderId = e.target.dataset.verifyOtp;
-  if (verifyOrderId) {
-    const input = adminOrdersList.querySelector(`[data-otp-input="${verifyOrderId}"]`);
-    const entered = (input ? input.value : "").trim();
-    const order = cachedAdminOrders.find((o) => o.id === verifyOrderId);
-    if (!order) return;
-    if (entered.length !== 4 || entered !== String(order.delivery_otp)) {
-      showToast("Incorrect 4-digit OTP");
-      return;
-    }
-    const { error } = await adminSb.from("orders").update({ status: "Delivered" }).eq("id", verifyOrderId);
-    if (error) {
-      showToast(error.message);
-      return;
-    }
-    showToast("OTP verified! Order marked Delivered");
     await loadAdminOrders();
   }
 });
@@ -1297,16 +1213,15 @@ function renderAdminOrders() {
           <div class="admin-order-actions">
             ${
               isDelivered
-                ? `<span class="admin-order-meta">Delivered &middot; OTP (${o.delivery_otp || "----"}) verified</span>`
+                ? `<span class="admin-order-meta">Delivered &middot; OTP verified</span>`
                 : `
                   <select class="admin-status-select" data-status-select="${o.id}">
                     <option value="Placed" ${o.status === "Placed" ? "selected" : ""}>Placed</option>
                     <option value="Preparing" ${o.status === "Preparing" ? "selected" : ""}>Preparing</option>
                     <option value="Out for Delivery" ${o.status === "Out for Delivery" ? "selected" : ""}>Out for Delivery</option>
+                    <option value="Delivered" ${o.status === "Delivered" ? "selected" : ""}>Delivered</option>
                   </select>
                   <button type="button" class="btn-secondary btn-sm" data-update-status="${o.id}">Update</button>
-                  <input type="text" maxlength="4" inputmode="numeric" class="admin-otp-input" placeholder="4-digit OTP" data-otp-input="${o.id}" />
-                  <button type="button" class="btn-primary btn-sm" data-verify-otp="${o.id}">Verify &amp; Deliver</button>
                 `
             }
           </div>
@@ -1364,26 +1279,6 @@ adminOrdersList.addEventListener("click", async (e) => {
       return;
     }
     showToast(`Status updated to ${nextStatus}`);
-    await loadAdminOrders();
-    return;
-  }
-
-  const verifyOrderId = e.target.dataset.verifyOtp;
-  if (verifyOrderId) {
-    const input = adminOrdersList.querySelector(`[data-otp-input="${verifyOrderId}"]`);
-    const entered = (input ? input.value : "").trim();
-    const order = cachedAdminOrders.find((o) => o.id === verifyOrderId);
-    if (!order) return;
-    if (entered.length !== 4 || entered !== String(order.delivery_otp)) {
-      showToast("Incorrect 4-digit OTP");
-      return;
-    }
-    const { error } = await adminSb.from("orders").update({ status: "Delivered" }).eq("id", verifyOrderId);
-    if (error) {
-      showToast(error.message);
-      return;
-    }
-    showToast("OTP verified! Order marked Delivered");
     await loadAdminOrders();
   }
 });
@@ -1511,16 +1406,15 @@ function renderAdminOrders() {
           <div class="admin-order-actions">
             ${
               isDelivered
-                ? `<span class="admin-order-meta">Delivered &middot; OTP (${o.delivery_otp || "----"}) verified</span>`
+                ? `<span class="admin-order-meta">Delivered &middot; OTP verified</span>`
                 : `
                   <select class="admin-status-select" data-status-select="${o.id}">
                     <option value="Placed" ${o.status === "Placed" ? "selected" : ""}>Placed</option>
                     <option value="Preparing" ${o.status === "Preparing" ? "selected" : ""}>Preparing</option>
                     <option value="Out for Delivery" ${o.status === "Out for Delivery" ? "selected" : ""}>Out for Delivery</option>
+                    <option value="Delivered" ${o.status === "Delivered" ? "selected" : ""}>Delivered</option>
                   </select>
                   <button type="button" class="btn-secondary btn-sm" data-update-status="${o.id}">Update</button>
-                  <input type="text" maxlength="4" inputmode="numeric" class="admin-otp-input" placeholder="4-digit OTP" data-otp-input="${o.id}" />
-                  <button type="button" class="btn-primary btn-sm" data-verify-otp="${o.id}">Verify &amp; Deliver</button>
                 `
             }
           </div>
@@ -1578,26 +1472,6 @@ adminOrdersList.addEventListener("click", async (e) => {
       return;
     }
     showToast(`Status updated to ${nextStatus}`);
-    await loadAdminOrders();
-    return;
-  }
-
-  const verifyOrderId = e.target.dataset.verifyOtp;
-  if (verifyOrderId) {
-    const input = adminOrdersList.querySelector(`[data-otp-input="${verifyOrderId}"]`);
-    const entered = (input ? input.value : "").trim();
-    const order = cachedAdminOrders.find((o) => o.id === verifyOrderId);
-    if (!order) return;
-    if (entered.length !== 4 || entered !== String(order.delivery_otp)) {
-      showToast("Incorrect 4-digit OTP");
-      return;
-    }
-    const { error } = await adminSb.from("orders").update({ status: "Delivered" }).eq("id", verifyOrderId);
-    if (error) {
-      showToast(error.message);
-      return;
-    }
-    showToast("OTP verified! Order marked Delivered");
     await loadAdminOrders();
   }
 });

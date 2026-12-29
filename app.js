@@ -951,10 +951,6 @@ document.getElementById("pqHelpBtn").addEventListener("click", () => {
   showToast("Campus Support", "Available 7 AM – 9 PM");
 });
 
-document.getElementById("pqRxBtn").addEventListener("click", () => {
-  showToast("No prescriptions uploaded");
-});
-
 // Light / Dark Appearance Toggle
 const appearanceToggleBtn = document.getElementById("appearanceToggleBtn");
 const appearanceLabel = document.getElementById("appearanceLabel");

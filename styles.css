@@ -2679,13 +2679,16 @@ body,
 }
 
 .pw-eye-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   background: transparent;
   border: none;
-  padding: 0 12px;
+  padding: 0 8px;
   font-family: inherit;
   font-size: 12px;
   font-weight: 700;
-  color: var(--green);
+  color: var(--text-muted);
   cursor: pointer;
 }
 
